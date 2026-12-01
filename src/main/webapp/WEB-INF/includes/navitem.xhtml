@@ -1,0 +1,10 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:ui="jakarta.faces.facelets">
+    <!-- Ítem del menú. Parámetros: to (ruta sin .xhtml), label (clave del bundle), icon (clase Font Awesome) -->
+    <li class="nav-item">
+        <h:link outcome="#{to}" styleClass="nav-link #{fmt.isActive(view.viewId, to) ? 'active' : ''}">
+            <i class="fa-solid #{icon} me-1"></i> #{msg[label]}
+        </h:link>
+    </li>
+</ui:composition>

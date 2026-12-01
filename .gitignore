@@ -1,0 +1,60 @@
+# Maven / compilación
+target/
+analysis/
+backups/
+consigna_render/
+DatebayoStreaming-JSF/
+out/
+*.class
+*.war
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+nbproject/
+
+# Configuración local con secretos (contraseña de BD, token de API): NUNCA se sube
+src/main/resources/config.local.properties
+.datebayo/
+
+# Archivos subidos en pruebas y logs
+datebayo-uploads/
+uploads/
+*.log
+
+# Capturas heredadas de la versión anterior; incluyen datos de demo visibles
+docs/capturas/*.png
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+# Publicación segura: configuración y material estrictamente local
+/src/main/resources/config.properties
+/src/main/resources/config.local.properties
+config.properties
+.env
+.env.*
+!.env.example
+*.zip
+*.7z
+*.rar
+*.tar
+*.tar.gz
+*.dump
+*.bak
+*.backup
+*.old
+*.pem
+*.key
+*.jks
+*.keystore
+*.p12
+*.pfx
+payment-qr/
+qr-personal/
+comprobantes/
+*.gz

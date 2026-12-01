@@ -1,0 +1,20 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+                xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:ui="jakarta.faces.facelets">
+    <ui:define name="title">#{msg['profile.title']}</ui:define>
+    <ui:define name="content">
+        <ui:include src="/WEB-INF/includes/pageheader.xhtml">
+            <ui:param name="icon" value="fa-user-tie"/>
+            <ui:param name="title" value="profile.title"/>
+            <ui:param name="subtitle" value="profile.emp.sub"/>
+        </ui:include>
+        <div class="db-card d-flex align-items-center gap-3 flex-wrap">
+            <span class="db-avatar" style="width:52px;height:52px;font-size:1.3rem">#{authBean.initial}</span>
+            <div class="flex-grow-1">
+                <div class="fw-bold fs-5">#{authBean.fullName}</div>
+                <div class="text-muted small">#{authBean.email}</div>
+            </div>
+            <span class="badge db-role fs-6">#{msg[authBean.roleKey]}</span>
+        </div>
+    </ui:define>
+</ui:composition>

@@ -1,0 +1,118 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:pt="jakarta.faces.passthrough">
+
+    <!-- Contenido de "Pedidos": lo comparten el panel de ADMIN y el de EMPLEADO (ui:include) -->
+
+    <ui:include src="/WEB-INF/includes/pageheader.xhtml">
+        <ui:param name="icon" value="fa-receipt"/>
+        <ui:param name="title" value="orders.title"/>
+        <ui:param name="subtitle" value="orders.sub"/>
+    </ui:include>
+
+    <div class="alert alert-info">#{msg['orders.manual.disclaimer']}</div>
+
+    <h2 class="h5 mb-3"><i class="fa-solid fa-hourglass-half text-warning me-2"></i>#{msg['orders.pending']}
+        <span class="db-pill db-pill-warn ms-2">#{ordersBean.pending.size()}</span></h2>
+
+    <div class="db-table-wrap mb-5">
+        <h:form id="ordersForm">
+            <div class="table-responsive">
+                <table class="table db-table">
+                    <thead>
+                        <tr>
+                            <th>#{msg['col.order']}</th>
+                            <th>#{msg['col.client']}</th>
+                            <th>#{msg['col.date']}</th>
+                            <th>#{msg['col.method']}</th>
+                            <th class="text-end">#{msg['col.total']}</th>
+                            <th>#{msg['col.voucher']}</th>
+                            <th>#{msg['col.note']}</th>
+                            <th class="text-end">#{msg['col.actions']}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <ui:repeat value="#{ordersBean.pending}" var="s">
+                            <tr>
+                                <td class="fw-semibold">#{s.saleNumber}</td>
+                                <td>#{s.clientName}<div class="small text-muted">#{s.clienteEmail}</div></td>
+                                <td>#{s.creationDate}</td>
+                                <td class="text-capitalize">#{s.paymentMethod}</td>
+                                <td class="text-end fw-bold">S/ #{fmt.money(s.total)}</td>
+                                <td>
+                                    <h:outputLink value="#{request.contextPath}/comprobantes/#{s.voucherFileName}" target="_blank"
+                                                  rendered="#{not empty s.voucherFileName}" styleClass="btn btn-soft btn-sm">
+                                        <i class="fa-solid fa-image me-1"></i> #{msg['orders.view']}
+                                    </h:outputLink>
+                                </td>
+                                <td class="small">#{s.observation}</td>
+                                <td>
+                                    <div class="actions">
+                                        <h:commandButton value="#{msg['orders.approve']}" action="#{ordersBean.validate(s, 'aprobado')}"
+                                                         styleClass="btn btn-ok-soft btn-sm"
+                                                         pt:data-msg="#{msg['orders.confirm.approve']}"
+                                                         onclick="return window.confirm(this.getAttribute('data-msg'))"/>
+                                        <h:commandButton value="#{msg['orders.reject']}" action="#{ordersBean.validate(s, 'rechazado')}"
+                                                         styleClass="btn btn-danger-soft btn-sm"
+                                                         pt:data-msg="#{msg['orders.confirm.reject']}"
+                                                         onclick="return window.confirm(this.getAttribute('data-msg'))"/>
+                                    </div>
+                                </td>
+                            </tr>
+                        </ui:repeat>
+                    </tbody>
+                </table>
+            </div>
+        </h:form>
+        <h:panelGroup rendered="#{empty ordersBean.pending}" layout="block" styleClass="db-empty">
+            <i class="fa-solid fa-circle-check"></i> #{msg['orders.pending.empty']}
+        </h:panelGroup>
+    </div>
+
+    <h2 class="h5 mb-3"><i class="fa-solid fa-clock-rotate-left text-warning me-2"></i>#{msg['orders.history']}</h2>
+    <div class="db-table-wrap">
+        <div class="table-responsive">
+            <table class="table db-table">
+                <thead>
+                    <tr>
+                        <th>#{msg['col.order']}</th>
+                        <th>#{msg['col.client']}</th>
+                        <th>#{msg['col.date']}</th>
+                        <th class="text-end">#{msg['col.total']}</th>
+                        <th>#{msg['col.status']}</th>
+                        <th>#{msg['col.payment']}</th>
+                        <th>#{msg['col.actions']}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <ui:repeat value="#{ordersBean.history}" var="s">
+                        <tr>
+                            <td class="fw-semibold">#{s.saleNumber}</td>
+                            <td>#{s.clientName}<div class="small text-muted">#{s.clienteEmail}</div></td>
+                            <td>#{s.creationDate}</td>
+                            <td class="text-end fw-bold">S/ #{fmt.money(s.total)}</td>
+                            <td><span class="db-pill #{fmt.pill(s.salesStatus)}">#{fmt.label('status', s.salesStatus)}</span></td>
+                            <td><span class="db-pill #{fmt.pill(s.payStatus)}">#{fmt.label('pay', s.payStatus)}</span></td>
+                            <td>
+                                <h:form rendered="#{s.salesStatus eq 'en_proceso' and s.payStatus eq 'aprobado'}">
+                                    <h:commandButton value="#{msg['orders.delivery.retry']}" action="#{ordersBean.retryDelivery(s)}" styleClass="btn btn-soft btn-sm mb-2"/>
+                                </h:form>
+                                <h:form rendered="#{s.salesStatus eq 'en_proceso' and not empty s.observation}">
+                                    <h:commandButton value="#{msg['orders.complete.service']}" action="#{ordersBean.completeService(s)}"
+                                                     styleClass="btn btn-soft btn-sm"
+                                                     pt:data-msg="#{msg['orders.confirm.service']}"
+                                                     onclick="return window.confirm(this.getAttribute('data-msg'))"/>
+                                </h:form>
+                            </td>
+                        </tr>
+                    </ui:repeat>
+                </tbody>
+            </table>
+        </div>
+        <h:panelGroup rendered="#{empty ordersBean.history}" layout="block" styleClass="db-empty">
+            <i class="fa-solid fa-inbox"></i> #{msg['orders.history.empty']}
+        </h:panelGroup>
+    </div>
+</ui:composition>

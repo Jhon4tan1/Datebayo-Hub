@@ -1,0 +1,164 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+                xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:pt="jakarta.faces.passthrough">
+    <ui:define name="title">#{msg['inventory.title']}</ui:define>
+    <ui:define name="pageStyles"><h:outputStylesheet library="css" name="inventory.css"/></ui:define>
+
+    <ui:define name="content">
+        <ui:include src="/WEB-INF/includes/pageheader.xhtml">
+            <ui:param name="icon" value="fa-boxes-stacked"/>
+            <ui:param name="title" value="inventory.title"/>
+            <ui:param name="subtitle" value="inventory.sub"/>
+        </ui:include>
+
+        <section class="inventory-hero mb-4">
+            <div class="inventory-hero__heading">
+                <div class="inventory-hero__icon"><i class="fa-solid fa-cube"></i></div>
+                <div><span class="inventory-eyebrow">#{msg['inventory.console.eyebrow']}</span>
+                    <h2>#{msg['inventory.console.title']}</h2><p>#{msg['inventory.console.subtitle']}</p></div>
+                <span class="inventory-live"><i></i> #{msg['inventory.console.live']}</span>
+            </div>
+            <div class="inventory-stats">
+                <article class="inventory-stat inventory-stat--profiles">
+                    <div class="inventory-stat__top"><span class="inventory-stat__icon"><i class="fa-solid fa-users"></i></span><span>#{msg['inventory.tab.profiles']}</span></div>
+                    <strong class="inventory-stat__value">#{inventoryAdminBean.summaryAvailable ? inventoryAdminBean.profileStats.available : '—'}</strong>
+                    <span class="inventory-stat__caption">#{msg['inventory.stat.available']}</span>
+                    <div class="inventory-stat__meta"><span>#{msg['inventory.stat.reserved']}: <b>#{inventoryAdminBean.summaryAvailable ? inventoryAdminBean.profileStats.reserved : '—'}</b></span><span>#{msg['inventory.stat.delivered']}: <b>#{inventoryAdminBean.summaryAvailable ? inventoryAdminBean.profileStats.delivered : '—'}</b></span><span>#{msg['inventory.stat.inactive']}: <b>#{inventoryAdminBean.summaryAvailable ? inventoryAdminBean.profileStats.inactive : '—'}</b></span></div>
+                </article>
+                <article class="inventory-stat inventory-stat--digital">
+                    <div class="inventory-stat__top"><span class="inventory-stat__icon"><i class="fa-solid fa-key"></i></span><span>#{msg['inventory.tab.digital']}</span></div>
+                    <strong class="inventory-stat__value">#{inventoryAdminBean.summaryAvailable ? inventoryAdminBean.digitalStats.available : '—'}</strong>
+                    <span class="inventory-stat__caption">#{msg['inventory.stat.available']}</span>
+                    <div class="inventory-stat__meta"><span>#{msg['inventory.stat.reserved']}: <b>#{inventoryAdminBean.summaryAvailable ? inventoryAdminBean.digitalStats.reserved : '—'}</b></span><span>#{msg['inventory.stat.delivered']}: <b>#{inventoryAdminBean.summaryAvailable ? inventoryAdminBean.digitalStats.delivered : '—'}</b></span><span>#{msg['inventory.stat.inactive']}: <b>#{inventoryAdminBean.summaryAvailable ? inventoryAdminBean.digitalStats.inactive : '—'}</b></span></div>
+                </article>
+                <article class="inventory-stat inventory-stat--recharge">
+                    <div class="inventory-stat__top"><span class="inventory-stat__icon"><i class="fa-solid fa-gamepad"></i></span><span>#{msg['inventory.tab.recharge']}</span></div>
+                    <strong class="inventory-stat__value">#{inventoryAdminBean.summaryAvailable ? inventoryAdminBean.rechargeStats.available : '—'}</strong>
+                    <span class="inventory-stat__caption">#{msg['inventory.stat.available']}</span>
+                    <div class="inventory-stat__meta"><span>#{msg['inventory.stat.reserved']}: <b>#{inventoryAdminBean.summaryAvailable ? inventoryAdminBean.rechargeStats.reserved : '—'}</b></span><span>#{msg['inventory.stat.delivered']}: <b>#{inventoryAdminBean.summaryAvailable ? inventoryAdminBean.rechargeStats.delivered : '—'}</b></span></div>
+                </article>
+            </div>
+            <h:form id="inventoryEntry" styleClass="inventory-entry-form" pt:autocomplete="off">
+                <div class="inventory-entry-toggle">
+                    <div><span class="inventory-eyebrow">#{msg['inventory.entry.title']}</span><p>#{msg['inventory.entry.help']}</p></div>
+                    <h:commandButton value="#{inventoryAdminBean.entryOpen ? msg['inventory.entry.close'] : msg['inventory.entry.open']}" action="#{inventoryAdminBean.toggleEntry}" immediate="true" styleClass="btn btn-brand inventory-entry-toggle__button" pt:aria-expanded="#{inventoryAdminBean.entryOpen}">
+                        <f:ajax execute="@this" render="entryPanel"/>
+                    </h:commandButton>
+                </div>
+                <h:panelGroup id="entryPanel" layout="block" styleClass="#{inventoryAdminBean.entryOpen ? 'inventory-entry-panel is-open' : 'inventory-entry-panel is-closed'}">
+                    <div class="inventory-entry-panel__inner">
+                        <div><h:outputLabel for="product" value="#{msg['field.product']}" styleClass="form-label"/>
+                            <h:selectOneMenu id="product" value="#{inventoryAdminBean.productId}" styleClass="form-select" required="true" requiredMessage="#{msg['validation.required']}">
+                                <f:selectItem itemValue="#{null}" itemLabel="—" noSelectionOption="true"/>
+                                <f:selectItems value="#{inventoryAdminBean.products}" var="p" itemValue="#{p.idProduct}" itemLabel="#{p.name} · #{p.productTypeCode}"/>
+                                <f:ajax event="change" execute="@this" listener="#{inventoryAdminBean.productChanged}" render="inventoryFields :msgsPanel"/>
+                            </h:selectOneMenu><h:message for="product" styleClass="db-field-error"/>
+                        </div>
+                        <h:panelGroup id="inventoryFields" layout="block" styleClass="mt-3">
+                            <h:panelGroup rendered="#{inventoryAdminBean.noProductSelected}" layout="block" styleClass="inventory-entry-empty"><i class="fa-solid fa-arrow-up-from-bracket"></i><span>#{msg['inventory.entry.empty']}</span></h:panelGroup>
+                            <h:panelGroup rendered="#{inventoryAdminBean.completeAccountProduct or inventoryAdminBean.profileProduct}" layout="block">
+                                <div class="row g-3">
+                                    <div class="col-md-6"><h:outputLabel for="email" value="#{msg['inventory.account.email']}" styleClass="form-label"/>
+                                        <h:inputText id="email" value="#{inventoryAdminBean.email}" styleClass="form-control" required="true" requiredMessage="#{msg['validation.required']}" validatorMessage="#{msg['validation.email']}" maxlength="254" pt:type="email"/><h:message for="email" styleClass="db-field-error"/></div>
+                                    <div class="col-md-6"><h:outputLabel for="pass" value="#{msg['inventory.account.password']}" styleClass="form-label"/>
+                                        <h:inputSecret id="pass" value="#{inventoryAdminBean.password}" styleClass="form-control" redisplay="false" required="true" requiredMessage="#{msg['validation.required']}" maxlength="400"/><h:message for="pass" styleClass="db-field-error"/></div>
+                                </div>
+                            </h:panelGroup>
+                            <h:panelGroup rendered="#{inventoryAdminBean.profileProduct}" layout="block" styleClass="mt-3">
+                                <label class="form-label">#{msg['inventory.profiles']}</label><div class="text-muted small mb-2">#{msg['inventory.profile.pin.optional']}</div>
+                                <h:panelGroup id="profilesBox" layout="block"><ui:repeat value="#{inventoryAdminBean.profiles}" var="pf" varStatus="st">
+                                    <div class="profile-row"><h:inputText id="profileName" value="#{pf.name}" styleClass="form-control" pt:placeholder="#{msg['inventory.profile.name']}" maxlength="80"/>
+                                        <h:inputSecret id="profilePin" value="#{pf.pin}" styleClass="form-control" redisplay="false" pt:placeholder="#{msg['inventory.profile.pin']}" maxlength="200"/>
+                                        <h:commandLink action="#{inventoryAdminBean.removeProfile(st.index)}" styleClass="btn btn-danger-soft btn-icon" title="#{msg['cart.remove']}"><i class="fa-solid fa-xmark"></i><f:ajax execute="profilesBox @this" render="profilesBox"/></h:commandLink></div>
+                                </ui:repeat></h:panelGroup>
+                                <h:commandLink action="#{inventoryAdminBean.addProfile}" styleClass="btn btn-soft btn-sm mt-2"><i class="fa-solid fa-plus me-1"></i> #{msg['inventory.profile.add']}<f:ajax execute="profilesBox @this" render="profilesBox"/></h:commandLink>
+                            </h:panelGroup>
+                            <h:panelGroup rendered="#{inventoryAdminBean.topUpProduct}" layout="block" styleClass="mt-3"><h:outputLabel for="unitQuantity" value="#{msg['inventory.entry.quantity']}" styleClass="form-label"/>
+                                <h:inputText id="unitQuantity" value="#{inventoryAdminBean.unitQuantity}" styleClass="form-control" required="true" requiredMessage="#{msg['validation.required']}" converterMessage="#{msg['inventory.error.quantity']}" pt:type="number" pt:min="1" pt:max="1000000" pt:step="1"/><h:message for="unitQuantity" styleClass="db-field-error"/></h:panelGroup>
+                            <h:panelGroup rendered="#{inventoryAdminBean.codeProduct}" layout="block" styleClass="mt-3"><h:outputLabel for="unitCredential" value="#{msg['inventory.entry.code']}" styleClass="form-label"/>
+                                <h:inputSecret id="unitCredential" value="#{inventoryAdminBean.unitCredential}" styleClass="form-control" redisplay="false" required="true" requiredMessage="#{msg['validation.required']}" maxlength="1000"/><h:message for="unitCredential" styleClass="db-field-error"/></h:panelGroup>
+                        </h:panelGroup>
+                        <div class="d-flex justify-content-end mt-3"><h:commandButton id="saveEntry" value="#{msg['inventory.entry.add']}" action="#{inventoryAdminBean.saveInventoryEntry}" styleClass="btn btn-brand inventory-entry-save"/></div>
+                    </div>
+                </h:panelGroup>
+            </h:form>
+        </section>
+
+        <h:panelGroup rendered="#{inventoryAdminBean.editingAccount}" layout="block" styleClass="db-card inventory-edit-card mb-4">
+            <div class="db-card-title"><i class="fa-solid fa-pen-to-square"></i> #{msg['inventory.form.edit']}</div>
+            <h:form id="formEditAccount"><div class="row g-3 align-items-end">
+                <div class="col-md-4"><h:outputLabel for="eemail" value="#{msg['inventory.account.email']}" styleClass="form-label"/><h:inputText id="eemail" value="#{inventoryAdminBean.editEmail}" styleClass="form-control" required="true" requiredMessage="#{msg['validation.required']}"/><h:message for="eemail" styleClass="db-field-error"/></div>
+                <div class="col-md-4"><h:outputLabel for="epass" value="#{msg['inventory.account.newpassword']}" styleClass="form-label"/><h:inputSecret id="epass" value="#{inventoryAdminBean.editPassword}" styleClass="form-control" redisplay="false"/></div>
+                <div class="col-md-4"><h:outputLabel for="estatus" value="#{msg['field.status']}" styleClass="form-label"/><h:selectOneMenu id="estatus" value="#{inventoryAdminBean.editStatus}" styleClass="form-select"><f:selectItems value="#{inventoryAdminBean.statuses}" var="s" itemValue="#{s}" itemLabel="#{fmt.label('account.status', s)}"/></h:selectOneMenu></div>
+                <div class="col-12 d-flex gap-2 justify-content-end"><h:commandButton value="#{msg['btn.save']}" action="#{inventoryAdminBean.update}" styleClass="btn btn-brand"/><h:commandLink action="#{inventoryAdminBean.cancelEdit}" value="#{msg['btn.cancel']}" styleClass="btn btn-soft"/></div>
+            </div></h:form>
+        </h:panelGroup>
+
+        <h:form id="inventoryViewForm">
+            <h:panelGroup id="inventoryContent" layout="block">
+                <div class="inventory-tabs" role="tablist">
+                    <h:commandLink action="#{inventoryAdminBean.selectTab('profiles')}" styleClass="inventory-tab #{inventoryAdminBean.activeTab eq 'profiles' ? 'is-active' : ''}" role="tab" pt:aria-selected="#{inventoryAdminBean.activeTab eq 'profiles'}"><i class="fa-solid fa-users"></i><span>#{msg['inventory.tab.profiles']}</span><f:ajax execute="@this" render="inventoryContent"/></h:commandLink>
+                    <h:commandLink action="#{inventoryAdminBean.selectTab('digital')}" styleClass="inventory-tab #{inventoryAdminBean.activeTab eq 'digital' ? 'is-active' : ''}" role="tab" pt:aria-selected="#{inventoryAdminBean.activeTab eq 'digital'}"><i class="fa-solid fa-key"></i><span>#{msg['inventory.tab.digital']}</span><f:ajax execute="@this" render="inventoryContent"/></h:commandLink>
+                    <h:commandLink action="#{inventoryAdminBean.selectTab('recharge')}" styleClass="inventory-tab #{inventoryAdminBean.activeTab eq 'recharge' ? 'is-active' : ''}" role="tab" pt:aria-selected="#{inventoryAdminBean.activeTab eq 'recharge'}"><i class="fa-solid fa-gamepad"></i><span>#{msg['inventory.tab.recharge']}</span><f:ajax execute="@this" render="inventoryContent"/></h:commandLink>
+                </div>
+                <h:panelGroup id="inventoryWorkspace" layout="block" styleClass="inventory-workspace">
+                    <h:panelGroup rendered="#{inventoryAdminBean.activeTab eq 'profiles'}" layout="block">
+                        <div class="inventory-table-head"><div><h2><i class="fa-solid fa-users"></i> #{msg['inventory.tab.profiles']}</h2><p>#{msg['inventory.profile.accounts.help']}</p></div><span class="inventory-result-count">#{inventoryAdminBean.accountTotal} #{msg['inventory.records']}</span></div>
+                        <div class="inventory-filterbar"><div class="inventory-search"><i class="fa-solid fa-magnifying-glass"></i><h:inputText id="accountSearch" value="#{inventoryAdminBean.accountSearch}" styleClass="form-control" pt:placeholder="#{msg['inventory.search.placeholder']}" pt:autocomplete="off"><f:ajax event="keyup" execute="@this" listener="#{inventoryAdminBean.refreshAccountFilters}" render="inventoryContent"/></h:inputText></div>
+                            <div class="inventory-filter"><i class="fa-solid fa-filter"></i><h:selectOneMenu id="accountStatus" value="#{inventoryAdminBean.accountStatusFilter}" styleClass="form-select"><f:selectItem itemValue="all" itemLabel="#{msg['inventory.filter.allStatuses']}"/><f:selectItems value="#{inventoryAdminBean.accountStatusValues}" var="s" itemValue="#{s}" itemLabel="#{fmt.label('account.status', s)}"/><f:ajax event="change" execute="@this" listener="#{inventoryAdminBean.refreshAccountFilters}" render="inventoryContent"/></h:selectOneMenu></div>
+                            <h:commandButton value="#{msg['inventory.filter.reset']}" action="#{inventoryAdminBean.resetAccountFilters}" styleClass="btn btn-soft inventory-reset"><f:ajax execute="@this" render="inventoryContent"/></h:commandButton></div>
+                        <div class="table-responsive inventory-table-scroll"><table class="table db-table inventory-table" data-testid="profile-account-inventory"><thead><tr><th>#{msg['field.product']}</th><th>#{msg['inventory.account.email']}</th><th class="text-center">#{msg['inventory.stock']}</th><th>#{msg['col.status']}</th><th class="text-end">#{msg['col.actions']}</th></tr></thead><tbody>
+                            <ui:repeat value="#{inventoryAdminBean.accountPageRows}" var="a"><tr><td><div class="inventory-product">
+                                <h:graphicImage value="#{a.imagenUrl}" alt="#{a.nombreProducto}" styleClass="inventory-product__image" rendered="#{not empty a.imagenUrl}" pt:onerror="this.hidden=true;this.nextElementSibling.hidden=false;"/>
+                                <span class="inventory-product__fallback" style="#{not empty a.imagenUrl ? 'display:none' : ''}"><i class="fa-solid fa-cube"></i></span><strong>#{a.nombreProducto}</strong></div></td>
+                                <td class="inventory-email">#{a.correoCuenta}</td><td class="text-center"><span class="inventory-stock"><b>#{a.perfilesDisponibles}</b><small>/ #{a.capacidadPerfiles}</small></span></td>
+                                <td><span class="db-pill #{fmt.pill(a.estado)}">#{fmt.label('account.status', a.estado)}</span></td><td><div class="actions">
+                                    <h:commandLink action="#{inventoryAdminBean.edit(a)}" styleClass="btn btn-soft btn-icon" title="#{msg['btn.edit']}"><i class="fa-solid fa-pen"></i></h:commandLink>
+                                    <h:commandLink action="#{inventoryAdminBean.delete(a.idCuenta)}" styleClass="btn btn-danger-soft btn-icon" title="#{msg['btn.delete']}" pt:data-msg="#{msg['inventory.confirm.delete']}" onclick="return window.confirm(this.getAttribute('data-msg'))"><i class="fa-solid fa-trash"></i></h:commandLink>
+                                </div></td></tr></ui:repeat>
+                        </tbody></table></div>
+                        <h:panelGroup rendered="#{empty inventoryAdminBean.accountPageRows}" layout="block" styleClass="inventory-empty"><i class="fa-solid fa-box-open"></i><span>#{msg['inventory.empty']}</span></h:panelGroup>
+                        <div class="inventory-pagination"><span>#{msg['inventory.showing']} #{inventoryAdminBean.accountPageRows.size()} · #{msg['inventory.total']}: #{inventoryAdminBean.accountTotal}</span><div class="inventory-pagination__controls">
+                            <h:commandButton value="‹" action="#{inventoryAdminBean.previousAccountPage}" disabled="#{inventoryAdminBean.accountPage le 1}" title="#{msg['inventory.page.previous']}" styleClass="btn btn-soft"><f:ajax execute="@this" render="inventoryContent"/></h:commandButton><span>#{inventoryAdminBean.accountPage} / #{inventoryAdminBean.accountPageCount}</span><h:commandButton value="›" action="#{inventoryAdminBean.nextAccountPage}" disabled="#{inventoryAdminBean.accountPage ge inventoryAdminBean.accountPageCount}" title="#{msg['inventory.page.next']}" styleClass="btn btn-soft"><f:ajax execute="@this" render="inventoryContent"/></h:commandButton>
+                        </div></div>
+                    </h:panelGroup>
+                    <h:panelGroup rendered="#{inventoryAdminBean.activeTab eq 'digital'}" layout="block">
+                        <div class="inventory-table-head"><div><h2><i class="fa-solid fa-key"></i> #{msg['inventory.tab.digital']}</h2><p>#{msg['inventory.digital.units.help']}</p></div><span class="inventory-result-count">#{inventoryAdminBean.digitalTotal} #{msg['inventory.records']}</span></div>
+                        <div class="inventory-filterbar"><div class="inventory-search"><i class="fa-solid fa-magnifying-glass"></i><h:inputText id="digitalSearch" value="#{inventoryAdminBean.digitalSearch}" styleClass="form-control" pt:placeholder="#{msg['inventory.search.placeholder']}" pt:autocomplete="off"><f:ajax event="keyup" execute="@this" listener="#{inventoryAdminBean.refreshDigitalFilters}" render="inventoryContent"/></h:inputText></div>
+                            <div class="inventory-filter"><i class="fa-solid fa-layer-group"></i><h:selectOneMenu id="digitalType" value="#{inventoryAdminBean.digitalTypeFilter}" styleClass="form-select"><f:selectItem itemValue="all" itemLabel="#{msg['inventory.filter.allTypes']}"/><f:selectItems value="#{inventoryAdminBean.digitalTypes}" var="t" itemValue="#{t}" itemLabel="#{fmt.label('inventory.unit.kind', t)}"/><f:ajax event="change" execute="@this" listener="#{inventoryAdminBean.refreshDigitalFilters}" render="inventoryContent"/></h:selectOneMenu></div>
+                            <div class="inventory-filter"><i class="fa-solid fa-filter"></i><h:selectOneMenu id="digitalStatus" value="#{inventoryAdminBean.digitalStatusFilter}" styleClass="form-select"><f:selectItem itemValue="all" itemLabel="#{msg['inventory.filter.allStatuses']}"/><f:selectItems value="#{inventoryAdminBean.digitalStatuses}" var="s" itemValue="#{s}" itemLabel="#{fmt.label('inventory.digital.status', s)}"/><f:ajax event="change" execute="@this" listener="#{inventoryAdminBean.refreshDigitalFilters}" render="inventoryContent"/></h:selectOneMenu></div>
+                            <h:commandButton value="#{msg['inventory.filter.reset']}" action="#{inventoryAdminBean.resetDigitalFilters}" styleClass="btn btn-soft inventory-reset"><f:ajax execute="@this" render="inventoryContent"/></h:commandButton></div>
+                        <div class="table-responsive inventory-table-scroll"><table class="table db-table inventory-table" data-testid="digital-unit-inventory"><thead><tr><th>#{msg['inventory.unit.id']}</th><th>#{msg['field.product']}</th><th>#{msg['inventory.unit.class']}</th><th>#{msg['field.status']}</th><th>#{msg['inventory.unit.created.date']}</th></tr></thead><tbody>
+                            <ui:repeat value="#{inventoryAdminBean.digitalPageRows}" var="u"><tr><td class="inventory-unit-id">#{u.idUnidad}</td><td><div class="inventory-product">
+                                <h:graphicImage value="#{u.imagenUrl}" alt="#{u.nombreProducto}" styleClass="inventory-product__image" rendered="#{not empty u.imagenUrl}" pt:onerror="this.hidden=true;this.nextElementSibling.hidden=false;"/>
+                                <span class="inventory-product__fallback" style="#{not empty u.imagenUrl ? 'display:none' : ''}"><i class="fa-solid fa-key"></i></span><strong>#{u.nombreProducto}</strong></div></td>
+                                <td>#{fmt.label('inventory.unit.kind', u.clase)}</td><td><span class="db-pill #{fmt.pill(u.estado)}">#{fmt.label('inventory.digital.status', u.estado)}</span></td><td>#{fmt.dateTime(u.creadoEn)}</td></tr></ui:repeat>
+                        </tbody></table></div>
+                        <h:panelGroup rendered="#{empty inventoryAdminBean.digitalPageRows}" layout="block" styleClass="inventory-empty"><i class="fa-solid fa-key"></i><span>#{msg['inventory.digital.units.empty']}</span></h:panelGroup>
+                        <div class="inventory-pagination"><span>#{msg['inventory.showing']} #{inventoryAdminBean.digitalPageRows.size()} · #{msg['inventory.total']}: #{inventoryAdminBean.digitalTotal}</span><div class="inventory-pagination__controls">
+                            <h:commandButton value="‹" action="#{inventoryAdminBean.previousDigitalPage}" disabled="#{inventoryAdminBean.digitalPage le 1}" title="#{msg['inventory.page.previous']}" styleClass="btn btn-soft"><f:ajax execute="@this" render="inventoryContent"/></h:commandButton><span>#{inventoryAdminBean.digitalPage} / #{inventoryAdminBean.digitalPageCount}</span><h:commandButton value="›" action="#{inventoryAdminBean.nextDigitalPage}" disabled="#{inventoryAdminBean.digitalPage ge inventoryAdminBean.digitalPageCount}" title="#{msg['inventory.page.next']}" styleClass="btn btn-soft"><f:ajax execute="@this" render="inventoryContent"/></h:commandButton>
+                        </div></div>
+                    </h:panelGroup>
+                    <h:panelGroup rendered="#{inventoryAdminBean.activeTab eq 'recharge'}" layout="block">
+                        <div class="inventory-table-head"><div><h2><i class="fa-solid fa-gamepad"></i> #{msg['inventory.tab.recharge']}</h2><p>#{msg['inventory.recharge.help']}</p></div><span class="inventory-result-count">#{inventoryAdminBean.rechargeTotal} #{msg['inventory.records']}</span></div>
+                        <div class="inventory-filterbar"><div class="inventory-search"><i class="fa-solid fa-magnifying-glass"></i><h:inputText id="rechargeSearch" value="#{inventoryAdminBean.rechargeSearch}" styleClass="form-control" pt:placeholder="#{msg['inventory.search.placeholder']}" pt:autocomplete="off"><f:ajax event="keyup" execute="@this" listener="#{inventoryAdminBean.refreshRechargeFilters}" render="inventoryContent"/></h:inputText></div>
+                            <div class="inventory-filter"><i class="fa-solid fa-filter"></i><h:selectOneMenu id="rechargeStatus" value="#{inventoryAdminBean.rechargeStatusFilter}" styleClass="form-select"><f:selectItem itemValue="all" itemLabel="#{msg['inventory.filter.allStatuses']}"/><f:selectItems value="#{inventoryAdminBean.rechargeStatuses}" var="s" itemValue="#{s}" itemLabel="#{fmt.label('product.status', s)}"/><f:ajax event="change" execute="@this" listener="#{inventoryAdminBean.refreshRechargeFilters}" render="inventoryContent"/></h:selectOneMenu></div>
+                            <h:commandButton value="#{msg['inventory.filter.reset']}" action="#{inventoryAdminBean.resetRechargeFilters}" styleClass="btn btn-soft inventory-reset"><f:ajax execute="@this" render="inventoryContent"/></h:commandButton></div>
+                        <div class="table-responsive inventory-table-scroll"><table class="table db-table inventory-table" data-testid="top-up-inventory"><thead><tr><th>#{msg['field.product']}</th><th class="text-center">#{msg['inventory.stat.available']}</th><th class="text-center">#{msg['inventory.stat.reserved']}</th><th>#{msg['field.status']}</th></tr></thead><tbody>
+                            <ui:repeat value="#{inventoryAdminBean.rechargePageRows}" var="r"><tr><td><div class="inventory-product">
+                                <h:graphicImage value="#{r.imagenUrl}" alt="#{r.nombreProducto}" styleClass="inventory-product__image" rendered="#{not empty r.imagenUrl}" pt:onerror="this.hidden=true;this.nextElementSibling.hidden=false;"/>
+                                <span class="inventory-product__fallback" style="#{not empty r.imagenUrl ? 'display:none' : ''}"><i class="fa-solid fa-gamepad"></i></span><strong>#{r.nombreProducto}</strong></div></td><td class="text-center"><span class="inventory-stock"><b>#{r.disponible}</b></span></td><td class="text-center"><span class="inventory-stock inventory-stock--reserved"><b>#{r.reservado}</b></span></td><td><span class="db-pill #{fmt.pill(r.estado)}">#{fmt.label('product.status', r.estado)}</span></td></tr></ui:repeat>
+                        </tbody></table></div>
+                        <h:panelGroup rendered="#{empty inventoryAdminBean.rechargePageRows}" layout="block" styleClass="inventory-empty"><i class="fa-solid fa-gamepad"></i><span>#{msg['inventory.empty']}</span></h:panelGroup>
+                        <div class="inventory-pagination"><span>#{msg['inventory.showing']} #{inventoryAdminBean.rechargePageRows.size()} · #{msg['inventory.total']}: #{inventoryAdminBean.rechargeTotal}</span><div class="inventory-pagination__controls">
+                            <h:commandButton value="‹" action="#{inventoryAdminBean.previousRechargePage}" disabled="#{inventoryAdminBean.rechargePage le 1}" title="#{msg['inventory.page.previous']}" styleClass="btn btn-soft"><f:ajax execute="@this" render="inventoryContent"/></h:commandButton><span>#{inventoryAdminBean.rechargePage} / #{inventoryAdminBean.rechargePageCount}</span><h:commandButton value="›" action="#{inventoryAdminBean.nextRechargePage}" disabled="#{inventoryAdminBean.rechargePage ge inventoryAdminBean.rechargePageCount}" title="#{msg['inventory.page.next']}" styleClass="btn btn-soft"><f:ajax execute="@this" render="inventoryContent"/></h:commandButton>
+                        </div></div>
+                    </h:panelGroup>
+                </h:panelGroup>
+            </h:panelGroup>
+        </h:form>
+    </ui:define>
+</ui:composition>

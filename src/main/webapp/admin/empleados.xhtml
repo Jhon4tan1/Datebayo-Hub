@@ -1,0 +1,165 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+                xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:pt="jakarta.faces.passthrough">
+
+    <ui:define name="title">#{msg['employees.title']}</ui:define>
+
+    <ui:define name="content">
+        <ui:include src="/WEB-INF/includes/pageheader.xhtml">
+            <ui:param name="icon" value="fa-user-tie"/>
+            <ui:param name="title" value="employees.title"/>
+            <ui:param name="subtitle" value="employees.sub"/>
+        </ui:include>
+
+        <h:form id="employeeModuleForm" styleClass="mb-3">
+            <h:commandButton value="#{employeeAdminBean.moduleEnabled ? msg['employees.module.disable'] : msg['employees.module.enable']}"
+                             action="#{employeeAdminBean.toggleModule}" styleClass="btn #{employeeAdminBean.moduleEnabled ? 'btn-soft' : 'btn-brand'}">
+                <f:ajax execute="@this" render="employeeModuleForm employeeForm employeeTable"/>
+            </h:commandButton>
+            <span class="ms-2 db-pill #{employeeAdminBean.moduleEnabled ? 'db-pill-ok' : 'db-pill-muted'}">
+                #{employeeAdminBean.moduleEnabled ? msg['status.activo'] : msg['status.inactivo']}
+            </span>
+        </h:form>
+
+        <div class="form-split">
+            <h:panelGroup id="employeeForm" rendered="#{employeeAdminBean.moduleEnabled or employeeAdminBean.editing}" layout="block" styleClass="db-card">
+                <div class="db-card-title">
+                    <i class="fa-solid #{employeeAdminBean.editing ? 'fa-pen' : 'fa-user-plus'}"></i>
+                    #{employeeAdminBean.editing ? msg['employees.form.edit'] : msg['employees.form.new']}
+                </div>
+
+                <h:form id="formEmployee">
+                    <!-- Datos de identificación ingresados manualmente -->
+                    <h:panelGroup rendered="#{not employeeAdminBean.editing}" layout="block" styleClass="mb-3">
+                        <h:outputLabel for="dni" value="#{msg['field.dni']}" styleClass="form-label"/>
+                        <h:inputText id="dni" value="#{employeeAdminBean.dni}" styleClass="form-control" maxlength="8"
+                                     pt:placeholder="#{msg['field.dni.ph']}" pt:inputmode="numeric">
+                            <f:validator validatorId="dniValidator"/>
+                        </h:inputText>
+                        <h:message id="dniMsg" for="dni" styleClass="db-field-error"/>
+                    </h:panelGroup>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-6">
+                            <h:outputLabel for="nombres" value="#{msg['field.firstname']}" styleClass="form-label"/>
+                            <h:inputText id="nombres" value="#{employeeAdminBean.nombres}" styleClass="form-control"
+                                         required="true" requiredMessage="#{msg['validation.required']}"/>
+                            <h:message for="nombres" styleClass="db-field-error"/>
+                        </div>
+                        <div class="col-6">
+                            <h:outputLabel for="apellidos" value="#{msg['field.lastname']}" styleClass="form-label"/>
+                            <h:inputText id="apellidos" value="#{employeeAdminBean.apellidos}" styleClass="form-control"
+                                         required="true" requiredMessage="#{msg['validation.required']}"/>
+                            <h:message for="apellidos" styleClass="db-field-error"/>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <h:outputLabel for="correo" value="#{msg['field.email']}" styleClass="form-label"/>
+                        <h:inputText id="correo" value="#{employeeAdminBean.correo}" styleClass="form-control"
+                                     required="true" requiredMessage="#{msg['validation.required']}"
+                                     validatorMessage="#{msg['validation.email']}">
+                            <f:validateRegex pattern="^[^@\s]+@[^@\s]+\.[^@\s]+$"/>
+                        </h:inputText>
+                        <h:message for="correo" styleClass="db-field-error"/>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-6">
+                            <h:outputLabel for="telefono" value="#{msg['field.phone']}" styleClass="form-label"/>
+                            <h:inputText id="telefono" value="#{employeeAdminBean.telefono}" styleClass="form-control"/>
+                        </div>
+                        <h:panelGroup rendered="#{employeeAdminBean.editing}" layout="block" styleClass="col-6">
+                            <h:outputLabel for="codigo" value="#{msg['field.empcode']}" styleClass="form-label"/>
+                            <h:inputText id="codigo" value="#{employeeAdminBean.codigo}" styleClass="form-control" readonly="true"/>
+                        </h:panelGroup>
+                        <h:panelGroup rendered="#{not employeeAdminBean.editing}" layout="block" styleClass="col-6">
+                            <label class="form-label">#{msg['field.empcode']}</label>
+                            <div class="form-control-plaintext text-muted">#{msg['employees.code.auto']}</div>
+                        </h:panelGroup>
+                    </div>
+
+                    <h:panelGroup rendered="#{not employeeAdminBean.editing}" layout="block" styleClass="mb-3">
+                        <h:outputLabel for="clave" value="#{msg['field.password']}" styleClass="form-label"/>
+                        <h:inputSecret id="clave" value="#{employeeAdminBean.clave}" styleClass="form-control"
+                                       validatorMessage="#{msg['validation.password']}">
+                            <f:validateLength minimum="8" maximum="60"/>
+                        </h:inputSecret>
+                        <h:message for="clave" styleClass="db-field-error"/>
+                    </h:panelGroup>
+
+                    <h:panelGroup rendered="#{employeeAdminBean.editing}" layout="block" styleClass="row g-3 mb-3">
+                        <div class="col-6">
+                            <h:outputLabel for="wstatus" value="#{msg['employees.workstatus']}" styleClass="form-label"/>
+                            <h:selectOneMenu id="wstatus" value="#{employeeAdminBean.estadoLaboral}" styleClass="form-select">
+                                <f:selectItems value="#{employeeAdminBean.workStatuses}" var="w" itemValue="#{w}"
+                                               itemLabel="#{fmt.label('status', w)}"/>
+                            </h:selectOneMenu>
+                        </div>
+                        <div class="col-6">
+                            <h:outputLabel for="ustatus" value="#{msg['employees.userstatus']}" styleClass="form-label"/>
+                            <h:selectOneMenu id="ustatus" value="#{employeeAdminBean.estadoUsuario}" styleClass="form-select">
+                                <f:selectItem itemValue="activo" itemLabel="#{msg['status.activo']}"/>
+                                <f:selectItem itemValue="bloqueado" itemLabel="#{msg['status.bloqueado']}"/>
+                                <f:selectItem itemValue="inactivo" itemLabel="#{msg['status.inactivo']}"/>
+                            </h:selectOneMenu>
+                        </div>
+                    </h:panelGroup>
+
+                    <div class="d-flex gap-2 mt-4">
+                        <h:commandButton value="#{msg['btn.save']}" action="#{employeeAdminBean.save}" styleClass="btn btn-brand flex-grow-1"/>
+                        <h:link outcome="/admin/empleados" value="#{msg['btn.cancel']}" rendered="#{employeeAdminBean.editing}"
+                                styleClass="btn btn-soft"/>
+                    </div>
+                </h:form>
+            </h:panelGroup>
+
+            <h:panelGroup id="employeeTable" layout="block" styleClass="db-table-wrap">
+                <h:form id="tableEmployee">
+                    <div class="table-responsive">
+                        <table class="table db-table">
+                            <thead>
+                                <tr>
+                                    <th>#{msg['field.empcode']}</th>
+                                    <th>#{msg['col.employee']}</th>
+                                    <th>#{msg['field.phone']}</th>
+                                    <th>#{msg['employees.workstatus']}</th>
+                                    <th class="text-end">#{msg['col.actions']}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <ui:repeat value="#{employeeAdminBean.employees}" var="e">
+                                    <tr>
+                                        <td><code>#{e.codigo}</code></td>
+                                        <td class="fw-semibold">#{e.nombres} #{e.apellidos}<div class="small text-muted">#{e.correo}</div></td>
+                                        <td>#{e.telefono}</td>
+                                        <td><span class="db-pill #{fmt.pill(e.estadoLaboral)}">#{fmt.label('status', e.estadoLaboral)}</span></td>
+                                        <td>
+                                            <div class="actions">
+                                                <h:commandLink action="#{employeeAdminBean.edit(e)}" styleClass="btn btn-soft btn-icon" title="#{msg['btn.edit']}">
+                                                    <i class="fa-solid fa-pen"></i>
+                                                </h:commandLink>
+                                                <h:commandLink action="#{employeeAdminBean.remove(e)}" styleClass="btn btn-danger-soft btn-icon"
+                                                               title="#{msg['employees.remove']}"
+                                                               pt:data-msg="#{msg['employees.confirm.remove']}"
+                                                               onclick="return window.confirm(this.getAttribute('data-msg'))">
+                                                    <i class="fa-solid fa-user-slash"></i>
+                                                </h:commandLink>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </ui:repeat>
+                            </tbody>
+                        </table>
+                    </div>
+                </h:form>
+                <h:panelGroup rendered="#{empty employeeAdminBean.employees}" layout="block" styleClass="db-empty">
+                    <i class="fa-solid fa-user-tie"></i> #{msg['employees.empty']}
+                </h:panelGroup>
+            </h:panelGroup>
+        </div>
+    </ui:define>
+</ui:composition>

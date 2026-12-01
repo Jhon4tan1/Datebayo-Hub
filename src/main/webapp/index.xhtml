@@ -1,0 +1,151 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+                xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:pt="jakarta.faces.passthrough">
+
+    <ui:param name="bodyClass" value="auth-page"/>
+    <ui:param name="mainClass" value="db-main"/>
+    <!-- Si se envió el formulario de registro, esa pestaña queda abierta para ver sus errores -->
+    <ui:param name="regActive" value="#{not empty param['regForm']}"/>
+
+    <ui:define name="title">#{msg['login.title']}</ui:define>
+
+    <ui:define name="content">
+        <div class="auth-wrap">
+
+            <!-- Columna de marca -->
+            <section class="auth-hero">
+                <h1>#{msg['hero.title.1']} <span>#{msg['hero.title.2']}</span></h1>
+                <p class="lead">#{msg['hero.lead']}</p>
+                <ul class="auth-points">
+                    <li><i class="fa-solid fa-bolt"></i> #{msg['hero.point.1']}</li>
+                    <li><i class="fa-solid fa-shield-halved"></i> #{msg['hero.point.2']}</li>
+                    <li><i class="fa-solid fa-headset"></i> #{msg['hero.point.3']}</li>
+                </ul>
+            </section>
+
+            <!-- Tarjeta de acceso -->
+            <section class="auth-panel">
+                <div class="auth-card">
+
+                    <ul class="nav auth-tabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button type="button" class="nav-link #{regActive ? '' : 'active'}" data-bs-toggle="pill"
+                                    data-bs-target="#paneLogin" role="tab">#{msg['login.tab']}</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button type="button" class="nav-link #{regActive ? 'active' : ''}" data-bs-toggle="pill"
+                                    data-bs-target="#paneRegister" role="tab">#{msg['register.tab']}</button>
+                        </li>
+                    </ul>
+
+                    <div class="tab-content">
+
+                        <!-- ========== INICIAR SESIÓN ========== -->
+                        <div class="tab-pane fade #{regActive ? '' : 'show active'}" id="paneLogin" role="tabpanel">
+                            <h2>#{msg['login.heading']}</h2>
+                            <p class="text-muted small mb-4">#{msg['login.sub']}</p>
+
+                            <h:form id="loginForm">
+                                <div class="mb-3">
+                                    <h:outputLabel for="correo" value="#{msg['field.email']}" styleClass="form-label"/>
+                                    <h:inputText id="correo" value="#{loginBean.correo}" styleClass="form-control"
+                                                 required="true" requiredMessage="#{msg['validation.required']}"
+                                                 validatorMessage="#{msg['validation.email']}"
+                                                 pt:placeholder="#{msg['field.email.ph']}" pt:autocomplete="username">
+                                        <f:validateRegex pattern="^[^@\s]+@[^@\s]+\.[^@\s]+$"/>
+                                    </h:inputText>
+                                    <h:message for="correo" styleClass="db-field-error"/>
+                                </div>
+                                <div class="mb-4">
+                                    <h:outputLabel for="clave" value="#{msg['field.password']}" styleClass="form-label"/>
+                                    <h:inputSecret id="clave" value="#{loginBean.clave}" styleClass="form-control"
+                                                   required="true" requiredMessage="#{msg['validation.required']}"
+                                                   pt:placeholder="••••••••" pt:autocomplete="current-password"/>
+                                    <h:message for="clave" styleClass="db-field-error"/>
+                                </div>
+                                <h:commandButton value="#{msg['login.submit']}" action="#{loginBean.login}"
+                                                 styleClass="btn btn-brand w-100"/>
+                            </h:form>
+
+                            <!-- Cuentas de prueba: solo se muestran con PROJECT_STAGE=Development -->
+                            <h:panelGroup layout="block" rendered="#{appInfoBean.development}" styleClass="demo-box">
+                                <strong>#{msg['login.demo']}</strong>
+                                <div>#{msg['login.demo.note']}</div>
+                            </h:panelGroup>
+                        </div>
+
+                        <!-- ========== REGISTRO MANUAL ========== -->
+                        <div class="tab-pane fade #{regActive ? 'show active' : ''}" id="paneRegister" role="tabpanel">
+                            <h2>#{msg['register.heading']}</h2>
+                            <p class="text-muted small mb-4">#{msg['register.sub']}</p>
+
+                            <h:form id="regForm">
+                                <div class="mb-3">
+                                    <h:outputLabel for="dni" value="#{msg['field.dni']}" styleClass="form-label"/>
+                                    <h:inputText id="dni" value="#{registerBean.dni}" styleClass="form-control"
+                                                 maxlength="8" pt:placeholder="#{msg['field.dni.ph']}" pt:inputmode="numeric">
+                                        <f:validator validatorId="dniValidator"/>
+                                    </h:inputText>
+                                    <h:message id="dniMsg" for="dni" styleClass="db-field-error"/>
+                                </div>
+
+                                <div class="row g-3">
+                                    <div class="col-sm-6">
+                                        <h:outputLabel for="nombres" value="#{msg['field.firstname']}" styleClass="form-label"/>
+                                        <h:inputText id="nombres" value="#{registerBean.nombres}" styleClass="form-control"
+                                                     required="true" requiredMessage="#{msg['validation.required']}"/>
+                                        <h:message for="nombres" styleClass="db-field-error"/>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <h:outputLabel for="apellidos" value="#{msg['field.lastname']}" styleClass="form-label"/>
+                                        <h:inputText id="apellidos" value="#{registerBean.apellidos}" styleClass="form-control"
+                                                     required="true" requiredMessage="#{msg['validation.required']}"/>
+                                        <h:message for="apellidos" styleClass="db-field-error"/>
+                                    </div>
+                                </div>
+
+                                <div class="my-3">
+                                    <h:outputLabel for="regCorreo" value="#{msg['field.email']}" styleClass="form-label"/>
+                                    <h:inputText id="regCorreo" value="#{registerBean.correo}" styleClass="form-control"
+                                                 required="true" requiredMessage="#{msg['validation.required']}"
+                                                 validatorMessage="#{msg['validation.email']}"
+                                                 pt:placeholder="#{msg['field.email.ph']}" pt:autocomplete="email">
+                                        <f:validateRegex pattern="^[^@\s]+@[^@\s]+\.[^@\s]+$"/>
+                                    </h:inputText>
+                                    <h:message for="regCorreo" styleClass="db-field-error"/>
+                                </div>
+
+                                <div class="row g-3 mb-4">
+                                    <div class="col-sm-6">
+                                        <h:outputLabel for="telefono" value="#{msg['field.phone']}" styleClass="form-label"/>
+                                        <h:inputText id="telefono" value="#{registerBean.telefono}" styleClass="form-control"
+                                                     validatorMessage="#{msg['validation.phone']}" pt:inputmode="tel">
+                                            <f:validateRegex pattern="^[0-9+ ]{7,15}$"/>
+                                        </h:inputText>
+                                        <h:message for="telefono" styleClass="db-field-error"/>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <h:outputLabel for="regClave" value="#{msg['field.password']}" styleClass="form-label"/>
+                                        <h:inputSecret id="regClave" value="#{registerBean.clave}" styleClass="form-control"
+                                                       required="true" requiredMessage="#{msg['validation.required']}"
+                                                       validatorMessage="#{msg['validation.password']}"
+                                                       pt:autocomplete="new-password">
+                                            <f:validateLength minimum="8" maximum="60"/>
+                                        </h:inputSecret>
+                                        <h:message for="regClave" styleClass="db-field-error"/>
+                                    </div>
+                                </div>
+
+                                <h:commandButton value="#{msg['register.submit']}" action="#{registerBean.register}"
+                                                 styleClass="btn btn-brand w-100"/>
+                            </h:form>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </ui:define>
+</ui:composition>

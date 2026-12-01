@@ -1,0 +1,336 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+                xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:pt="jakarta.faces.passthrough">
+
+    <ui:define name="title">#{msg['catalog.title']}</ui:define>
+
+    <ui:define name="content">
+        <ui:include src="/WEB-INF/includes/pageheader.xhtml">
+            <ui:param name="icon" value="fa-tags"/>
+            <ui:param name="title" value="catalog.title"/>
+            <ui:param name="subtitle" value="catalog.sub"/>
+        </ui:include>
+
+        <div class="d-grid gap-4">
+
+            <!-- Formulario: crear / editar -->
+            <h:panelGroup rendered="#{catalogAdminBean.formOpen}" layout="block" styleClass="db-card">
+                <div class="db-card-title">
+                    <i class="fa-solid #{catalogAdminBean.editing ? 'fa-pen' : 'fa-plus'}"></i>
+                    #{catalogAdminBean.editing ? msg['catalog.form.edit'] : msg['catalog.form.new']}
+                </div>
+                <h:form id="formCatalog" enctype="multipart/form-data" styleClass="catalog-form-grid">
+                    <div class="mb-3">
+                        <h:outputLabel for="name" value="#{msg['field.name']}" styleClass="form-label"/>
+                        <h:inputText id="name" value="#{catalogAdminBean.form.name}" styleClass="form-control"
+                                     required="true" requiredMessage="#{msg['validation.required']}" maxlength="120"/>
+                        <h:message for="name" styleClass="db-field-error"/>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-12">
+                            <h:outputLabel for="division" value="#{msg['field.division']}" styleClass="form-label"/>
+                            <h:selectOneMenu id="division" value="#{catalogAdminBean.form.division}" styleClass="form-select" required="true">
+                                <f:selectItems value="#{catalogAdminBean.divisions}" var="d" itemValue="#{d}"
+                                               itemLabel="#{fmt.label('division', d)}"/>
+                            </h:selectOneMenu>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-6">
+                            <h:outputLabel for="category" value="#{msg['field.category']}" styleClass="form-label"/>
+                            <h:selectOneMenu id="category" value="#{catalogAdminBean.form.idCategory}" styleClass="form-select"
+                                             required="true" requiredMessage="#{msg['validation.required']}">
+                                <f:selectItem itemValue="#{null}" itemLabel="—" noSelectionOption="true"/>
+                                <f:selectItems value="#{catalogAdminBean.categories}" var="c"
+                                               itemValue="#{c.idCategory}" itemLabel="#{c.nameCategory}"/>
+                            </h:selectOneMenu>
+                            <h:message for="category" styleClass="db-field-error"/>
+                        </div>
+                        <div class="col-6">
+                            <h:outputLabel for="type" value="#{msg['field.type']}" styleClass="form-label"/>
+                            <h:selectOneMenu id="type" value="#{catalogAdminBean.form.idProductType}" styleClass="form-select"
+                                             required="true" requiredMessage="#{msg['validation.required']}">
+                                <f:selectItem itemValue="#{null}" itemLabel="—" noSelectionOption="true"/>
+                                <f:selectItems value="#{catalogAdminBean.types}" var="t"
+                                               itemValue="#{t.idProductType}" itemLabel="#{t.nameProductType}"/>
+                            </h:selectOneMenu>
+                            <h:message for="type" styleClass="db-field-error"/>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-6">
+                            <h:outputLabel for="price" value="#{msg['field.price']}" styleClass="form-label"/>
+                            <h:inputText id="price" value="#{catalogAdminBean.form.price}" styleClass="form-control"
+                                         required="true" requiredMessage="#{msg['validation.required']}"
+                                         converterMessage="#{msg['validation.number']}" pt:inputmode="decimal"/>
+                            <h:message for="price" styleClass="db-field-error"/>
+                        </div>
+                        <div class="col-6">
+                            <h:outputLabel for="status" value="#{msg['field.status']}" styleClass="form-label"/>
+                            <h:panelGroup rendered="#{catalogAdminBean.editingExhausted}" layout="block">
+                                <span class="db-pill db-pill-muted">#{fmt.label('product.status', catalogAdminBean.form.productStatus)}</span>
+                            </h:panelGroup>
+                            <h:selectOneMenu id="status" value="#{catalogAdminBean.form.productStatus}" styleClass="form-select"
+                                             rendered="#{not catalogAdminBean.editingExhausted}">
+                                <f:selectItems value="#{catalogAdminBean.statuses}" var="s" itemValue="#{s}"
+                                               itemLabel="#{fmt.label('product.status', s)}"/>
+                            </h:selectOneMenu>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <h:outputLabel for="desc" value="#{msg['field.description']}" styleClass="form-label"/>
+                        <h:inputTextarea id="desc" value="#{catalogAdminBean.form.description}" rows="3" styleClass="form-control"/>
+                    </div>
+
+                    <div class="mb-3">
+                        <h:outputLabel for="adminNotes" value="#{msg['catalog.admin.notes']}" styleClass="form-label"/>
+                        <h:inputTextarea id="adminNotes" value="#{catalogAdminBean.form.adminNotes}" rows="3"
+                                         maxlength="2000" styleClass="form-control"/>
+                        <div class="form-text">#{msg['catalog.admin.notes.help']}</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <h:outputLabel for="img" value="#{msg['field.image']}" styleClass="form-label"/>
+                        <h:selectOneMenu id="img" value="#{catalogAdminBean.form.urlImage}" styleClass="form-select">
+                            <f:selectItem itemValue="" itemLabel="—" noSelectionOption="true"/>
+                            <f:selectItems value="#{catalogAdminBean.availableImages}" var="asset" itemValue="#{asset}" itemLabel="#{asset}"/>
+                            <f:ajax event="change" execute="@this" render="imagePreview"/>
+                        </h:selectOneMenu>
+                        <h:outputLabel for="uploadImage" value="#{msg['catalog.image.upload']}" styleClass="form-label mt-2"/>
+                        <h:inputFile id="uploadImage" value="#{catalogAdminBean.uploadedImage}"
+                                     styleClass="form-control" pt:accept="image/png,image/jpeg,image/webp"/>
+                        <h:message for="uploadImage" styleClass="db-field-error"/>
+                        <div class="form-text">#{msg['catalog.image.upload.help']}</div>
+                        <div class="form-text">#{msg['catalog.image.local.help']}</div>
+                        <h:panelGroup id="imagePreview" layout="block" styleClass="catalog-image-preview mt-2">
+                            <h:graphicImage value="#{catalogAdminBean.form.urlImage}"
+                                            alt="#{msg['catalog.image.preview']}"
+                                            rendered="#{not empty catalogAdminBean.form.urlImage}"/>
+                        </h:panelGroup>
+                    </div>
+
+                    <div class="mb-3">
+                        <span class="form-label d-block">#{msg['field.stock']}</span>
+                        <span class="form-text">#{msg['catalog.inventory.manage.after.create']}</span>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <h:outputLabel for="duration" value="#{msg['field.duration']}" styleClass="form-label"/>
+                            <h:inputText id="duration" value="#{catalogAdminBean.form.duration}" maxlength="80" styleClass="form-control"/>
+                        </div>
+                        <div class="col-md-8">
+                            <h:outputLabel for="requirements" value="#{msg['field.requirements']}" styleClass="form-label"/>
+                            <h:inputText id="requirements" value="#{catalogAdminBean.form.purchaseRequirements}" maxlength="600" styleClass="form-control"/>
+                        </div>
+                    </div>
+
+                    <div class="form-check mb-2">
+                        <h:selectBooleanCheckbox id="verified" value="#{catalogAdminBean.form.saleVerified}" styleClass="form-check-input"/>
+                        <h:outputLabel for="verified" value="#{msg['catalog.sale.verified']}" styleClass="form-check-label"/>
+                    </div>
+                    <div class="form-check mb-2">
+                        <h:selectBooleanCheckbox id="demo" value="#{catalogAdminBean.form.demoOnly}" styleClass="form-check-input"
+                                                 disabled="#{catalogAdminBean.editing}"/>
+                        <h:outputLabel for="demo" value="#{msg['catalog.demo.only']}" styleClass="form-check-label"/>
+                        <h:panelGroup rendered="#{catalogAdminBean.editing}" layout="block" styleClass="form-text">
+                            #{msg['catalog.demo.locked']}
+                        </h:panelGroup>
+                    </div>
+                    <div class="form-check mb-4">
+                        <h:selectBooleanCheckbox id="reference" value="#{catalogAdminBean.form.referencePrice}" styleClass="form-check-input"/>
+                        <h:outputLabel for="reference" value="#{msg['catalog.price.reference']}" styleClass="form-check-label"/>
+                    </div>
+
+                    <div class="form-check mb-4">
+                        <h:selectBooleanCheckbox id="featured" value="#{catalogAdminBean.form.featured}" styleClass="form-check-input"/>
+                        <h:outputLabel for="featured" value="#{msg['catalog.featured']}" styleClass="form-check-label"/>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-6">
+                            <h:outputLabel for="minq" value="#{msg['field.minqty']}" styleClass="form-label"/>
+                            <h:inputText id="minq" value="#{catalogAdminBean.form.minimumQuantity}" styleClass="form-control"
+                                         converterMessage="#{msg['validation.number']}"/>
+                            <h:message for="minq" styleClass="db-field-error"/>
+                        </div>
+                        <div class="col-6">
+                            <h:outputLabel for="maxq" value="#{msg['field.maxqty']}" styleClass="form-label"/>
+                            <h:inputText id="maxq" value="#{catalogAdminBean.form.macximumQuantity}" styleClass="form-control"
+                                         converterMessage="#{msg['validation.number']}"/>
+                            <h:message for="maxq" styleClass="db-field-error"/>
+                        </div>
+                    </div>
+
+                    <div class="form-check mb-4">
+                        <h:selectBooleanCheckbox id="multi" value="#{catalogAdminBean.form.allowsMiltiplePurchases}"
+                                                 styleClass="form-check-input"/>
+                        <h:outputLabel for="multi" value="#{msg['field.multi']}" styleClass="form-check-label"/>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <h:commandButton value="#{msg['btn.save']}" action="#{catalogAdminBean.save}" styleClass="btn btn-brand flex-grow-1"/>
+                        <h:commandButton value="#{msg['btn.cancel']}" action="#{catalogAdminBean.cancel}"
+                                         immediate="true"
+                                         styleClass="btn btn-soft"/>
+                    </div>
+                </h:form>
+            </h:panelGroup>
+
+            <!-- Listado -->
+            <div class="db-table-wrap">
+                <h:form id="tableCatalog">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 p-3">
+                        <h:commandButton value="#{msg['catalog.form.new']}" action="#{catalogAdminBean.openCreate}"
+                                         styleClass="btn btn-brand">
+                            <i class="fa-solid fa-plus me-1"></i>
+                        </h:commandButton>
+                        <div class="catalog-filters">
+                            <h:inputText id="search" value="#{catalogAdminBean.search}" styleClass="form-control"
+                                         pt:placeholder="#{msg['catalog.search']}" pt:autocomplete="off">
+                                <f:ajax event="keyup" delay="250" execute="@this" render="catalogRows catalogPagination"/>
+                            </h:inputText>
+                            <h:selectOneMenu id="divisionFilter" value="#{catalogAdminBean.divisionFilter}" styleClass="form-select">
+                                <f:selectItem itemValue="" itemLabel="#{msg['catalog.filter.division']}"/>
+                                <f:selectItems value="#{catalogAdminBean.divisions}" var="d" itemValue="#{d}" itemLabel="#{fmt.label('division', d)}"/>
+                                <f:ajax event="change" execute="@this" render="catalogRows catalogPagination"/>
+                            </h:selectOneMenu>
+                            <h:selectOneMenu id="categoryFilter" value="#{catalogAdminBean.categoryFilter}" styleClass="form-select">
+                                <f:selectItem itemValue="" itemLabel="#{msg['catalog.filter.category']}"/>
+                                <f:selectItems value="#{catalogAdminBean.categories}" var="c" itemValue="#{c.idCategory}" itemLabel="#{c.nameCategory}"/>
+                                <f:ajax event="change" execute="@this" render="catalogRows catalogPagination"/>
+                            </h:selectOneMenu>
+                            <h:selectOneMenu id="statusFilter" value="#{catalogAdminBean.statusFilter}" styleClass="form-select">
+                                <f:selectItem itemValue="" itemLabel="#{msg['catalog.filter.status']}"/>
+                                <f:selectItems value="#{catalogAdminBean.statuses}" var="s" itemValue="#{s}" itemLabel="#{fmt.label('product.status', s)}"/>
+                                <f:ajax event="change" execute="@this" render="catalogRows catalogPagination"/>
+                            </h:selectOneMenu>
+                        </div>
+                    </div>
+                    <h:panelGroup id="catalogRows" layout="block">
+                    <div class="table-responsive">
+                        <table class="table db-table">
+                            <thead>
+                                <tr>
+                                    <th>#{msg['field.image']}</th>
+                                    <th>#{msg['field.name']}</th>
+                                    <th>#{msg['field.division']}</th>
+                                    <th>#{msg['field.category']}</th>
+                                    <th>#{msg['field.type']}</th>
+                                    <th class="text-end">#{msg['field.price']}</th>
+                                    <th class="text-center">#{msg['field.stock']}</th>
+                                    <th>#{msg['col.status']}</th>
+                                    <th class="text-end">#{msg['col.actions']}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <ui:repeat value="#{catalogAdminBean.visibleProducts}" var="p">
+                                    <tr>
+                                        <td><h:graphicImage value="#{p.urlImage}" alt="#{p.name}"
+                                                            rendered="#{not empty p.urlImage}" styleClass="thumb-sm"/></td>
+                                        <td class="fw-semibold">#{p.name}</td>
+                                        <td>#{fmt.label('division', p.division)}</td>
+                                        <td>#{catalogAdminBean.categoryName(p.idCategory)}</td>
+                                        <td class="small">#{catalogAdminBean.typeName(p.idProductType)}</td>
+                                        <td class="text-end">
+                                            <h:outputText rendered="#{p.price gt 0}" value="S/ #{fmt.money(p.price)}"/>
+                                            <h:outputText rendered="#{p.price le 0}" value="#{msg['catalog.price.tbd']}"/>
+                                        </td>
+                                        <td class="text-center">#{p.stockAvailable}</td>
+                                        <td><span class="db-pill #{fmt.pill(p.productStatus)}">#{fmt.label('product.status', p.productStatus)}</span></td>
+                                        <td>
+                                            <div class="actions">
+                                                <h:commandLink action="#{catalogAdminBean.edit(p)}" styleClass="btn btn-soft btn-icon"
+                                                               title="#{msg['btn.edit']}" rendered="#{not p.catalogAlias}">
+                                                    <i class="fa-solid fa-pen"></i>
+                                                </h:commandLink>
+                                                <h:commandLink action="#{catalogAdminBean.manageStock(p)}" styleClass="btn btn-soft btn-icon"
+                                                               title="#{msg['inventory.manage.stock']}" rendered="#{not p.catalogAlias}">
+                                                    <i class="fa-solid fa-boxes-stacked"></i>
+                                                </h:commandLink>
+                                                <h:commandLink action="#{catalogAdminBean.setAvailability(p)}" styleClass="btn btn-soft btn-icon"
+                                                               title="#{p.productStatus eq 'pausado' ? msg['btn.activate'] : msg['btn.pause']}"
+                                                               rendered="#{p.productStatus eq 'pausado' or p.productStatus eq 'publicado'}">
+                                                    <i class="fa-solid #{p.productStatus eq 'pausado' ? 'fa-play' : 'fa-pause'}"></i>
+                                                </h:commandLink>
+                                                <h:outputText rendered="#{p.catalogAlias}" value="#{msg['catalog.alias.of']} #{p.aliasCanonicalName}"
+                                                              styleClass="db-pill db-pill-muted"/>
+                                                <h:commandLink action="#{catalogAdminBean.remove(p)}" styleClass="btn btn-danger-soft btn-icon"
+                                                               title="#{msg['catalog.remove']}"
+                                                               pt:data-msg="#{msg['catalog.confirm.remove']}"
+                                                               onclick="return window.confirm(this.getAttribute('data-msg'))"
+                                                               rendered="#{p.productStatus ne 'borrado' and not p.catalogAlias}">
+                                                    <i class="fa-solid fa-trash"></i>
+                                                </h:commandLink>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </ui:repeat>
+                            </tbody>
+                        </table>
+                    </div>
+                    </h:panelGroup>
+                    <h:panelGroup id="catalogPagination" layout="block" styleClass="d-flex justify-content-between align-items-center p-3">
+                        <span class="text-muted small">#{msg['catalog.page']} #{catalogAdminBean.page} / #{catalogAdminBean.pageCount}</span>
+                        <div class="d-flex gap-2">
+                            <h:commandButton value="#{msg['btn.previous']}" action="#{catalogAdminBean.previousPage}"
+                                             disabled="#{catalogAdminBean.page le 1}" styleClass="btn btn-soft btn-sm">
+                                <f:ajax execute="@this" render="catalogRows catalogPagination"/>
+                            </h:commandButton>
+                            <h:commandButton value="#{msg['btn.next']}" action="#{catalogAdminBean.nextPage}"
+                                             disabled="#{catalogAdminBean.page ge catalogAdminBean.pageCount}" styleClass="btn btn-soft btn-sm">
+                                <f:ajax execute="@this" render="catalogRows catalogPagination"/>
+                            </h:commandButton>
+                        </div>
+                    </h:panelGroup>
+                </h:form>
+                <h:panelGroup rendered="#{empty catalogAdminBean.products}" layout="block" styleClass="db-empty">
+                    <i class="fa-solid fa-box-open"></i> #{msg['catalog.empty']}
+                </h:panelGroup>
+            </div>
+            <h:panelGroup rendered="#{catalogAdminBean.stockProductId gt 0}" layout="block" styleClass="db-card">
+                <div class="db-card-title"><i class="fa-solid fa-boxes-stacked"></i> #{msg['inventory.manage.stock']}: #{catalogAdminBean.stockProductName}</div>
+                <h:form id="stockMovementForm">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-12 col-md-3">
+                            <h:outputLabel for="direction" value="#{msg['inventory.movement.type']}" styleClass="form-label"/>
+                            <h:selectOneMenu id="direction" value="#{catalogAdminBean.stockDirection}" styleClass="form-select"
+                                             rendered="#{catalogAdminBean.stockProductType eq 'RECARGA'}">
+                                <f:selectItem itemValue="entrada" itemLabel="#{msg['inventory.movement.entry']}"/>
+                                <f:selectItem itemValue="salida" itemLabel="#{msg['inventory.movement.exit']}"/>
+                            </h:selectOneMenu>
+                            <h:outputText rendered="#{catalogAdminBean.stockProductType ne 'RECARGA'}"
+                                          value="#{msg['inventory.stock.digital.exit.only']}" styleClass="form-control-plaintext"/>
+                            <h:link outcome="/admin/inventario" value="#{msg['inventory.unit.add']}"
+                                    rendered="#{catalogAdminBean.stockProductType ne 'RECARGA'}"
+                                    styleClass="btn btn-soft w-100 mt-1"/>
+                        </div>
+                        <div class="col-12 col-md-2">
+                            <h:outputLabel for="quantity" value="#{msg['field.quantity']}" styleClass="form-label"/>
+                            <h:inputText id="quantity" value="#{catalogAdminBean.stockQuantity}" styleClass="form-control" pt:type="number" pt:min="1" required="true"/>
+                        </div>
+                        <div class="col-12 col-md-5">
+                            <h:outputLabel for="reason" value="#{msg['inventory.movement.reason']}" styleClass="form-label"/>
+                            <h:inputText id="reason" value="#{catalogAdminBean.stockReason}" styleClass="form-control" maxlength="500" required="true"/>
+                        </div>
+                        <div class="col-12 col-md-2">
+                            <h:commandButton value="#{msg['btn.save']}" action="#{catalogAdminBean.saveStockMovement}" styleClass="btn btn-brand w-100"/>
+                        </div>
+                    </div>
+                </h:form>
+                <div class="table-responsive mt-3">
+                    <table class="table db-table"><thead><tr><th>#{msg['inventory.movement.type']}</th><th>#{msg['field.quantity']}</th><th>#{msg['inventory.movement.reason']}</th><th>#{msg['inventory.movement.date']}</th><th>#{msg['inventory.movement.responsible']}</th></tr></thead>
+                        <tbody><ui:repeat value="#{catalogAdminBean.stockMovements}" var="m"><tr><td>#{m.tipo}</td><td>#{m.cantidad}</td><td>#{m.motivo}</td><td>#{fmt.dateTime(m.fecha)}</td><td>#{m.responsable}</td></tr></ui:repeat></tbody>
+                    </table>
+                </div>
+            </h:panelGroup>
+        </div>
+    </ui:define>
+</ui:composition>

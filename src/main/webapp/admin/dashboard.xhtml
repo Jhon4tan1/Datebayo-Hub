@@ -1,0 +1,102 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+                xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:ui="jakarta.faces.facelets">
+
+    <ui:define name="title">#{msg['dash.title']}</ui:define>
+
+    <ui:define name="content">
+        <ui:include src="/WEB-INF/includes/pageheader.xhtml">
+            <ui:param name="icon" value="fa-gauge-high"/>
+            <ui:param name="title" value="dash.title"/>
+            <ui:param name="subtitle" value="dash.sub"/>
+        </ui:include>
+
+        <div class="row g-3 mb-4">
+            <div class="col-sm-6 col-xl-3">
+                <h:link outcome="/admin/pedidos" styleClass="db-kpi">
+                    <span class="db-kpi-icon warn"><i class="fa-solid fa-hourglass-half"></i></span>
+                    <div><div class="db-kpi-value">#{dashboardBean.stats.pedidosPendientes}</div><div class="db-kpi-label">#{msg['kpi.pending']}</div></div>
+                </h:link>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <div class="db-kpi">
+                    <span class="db-kpi-icon ok"><i class="fa-solid fa-sack-dollar"></i></span>
+                    <div><div class="db-kpi-value">S/ #{fmt.money(dashboardBean.stats.ingresos)}</div><div class="db-kpi-label">#{msg['kpi.revenue']} · #{dashboardBean.stats.ventasEntregadas} #{msg['kpi.sales']}</div></div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <h:link outcome="/admin/catalogo" styleClass="db-kpi">
+                    <span class="db-kpi-icon"><i class="fa-solid fa-tags"></i></span>
+                    <div><div class="db-kpi-value">#{dashboardBean.stats.productosPublicados}</div><div class="db-kpi-label">#{msg['kpi.products']} · #{dashboardBean.stats.productosSinStock} #{msg['kpi.nostock']}</div></div>
+                </h:link>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <h:link outcome="/admin/clientes" styleClass="db-kpi">
+                    <span class="db-kpi-icon info"><i class="fa-solid fa-users"></i></span>
+                    <div><div class="db-kpi-value">#{dashboardBean.stats.clientes}</div><div class="db-kpi-label">#{msg['kpi.clients']} · #{dashboardBean.stats.empleados} #{msg['kpi.staff']}</div></div>
+                </h:link>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-lg-7">
+                <div class="db-card">
+                    <div class="db-card-title"><i class="fa-solid fa-chart-pie"></i> #{msg['dash.chart']}</div>
+                    <!-- El gráfico consume la API REST interna: GET /api/v1/admin/estadisticas -->
+                    <div class="chart-box"><canvas id="salesChart" data-api="#{request.contextPath}/api/v1/admin/estadisticas"></canvas></div>
+                    <div id="chartEmpty" class="db-empty" style="display:none"><i class="fa-solid fa-chart-simple"></i> #{msg['dash.chart.empty']}</div>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="db-card mb-4">
+                    <div class="db-card-title"><i class="fa-solid fa-dollar-sign"></i> #{msg['dash.fx']}</div>
+                    <h:panelGroup rendered="#{fxBean.available}">
+                        <div class="fs-3 fw-bold">1 USD = S/ #{fmt.money(fxBean.rate.usdToPen)}</div>
+                        <div class="small text-muted">#{msg['fx.updated']}: #{fxBean.rate.updatedUtc}</div>
+                        <h:outputText rendered="#{fxBean.stale}" styleClass="small text-warning" value="#{msg['fx.stale']}"/>
+                    </h:panelGroup>
+                    <h:panelGroup rendered="#{not fxBean.available}">
+                        <span class="text-warning"><i class="fa-solid fa-triangle-exclamation me-1"></i>#{fxBean.errorMessage}</span>
+                    </h:panelGroup>
+                </div>
+                <div class="db-card">
+                    <div class="db-card-title"><i class="fa-solid fa-plug"></i> #{msg['dash.api']}</div>
+                    <ul class="list-unstyled small mb-0">
+                        <li class="mb-1"><code>GET</code> <a href="#{request.contextPath}/api/v1/productos" target="_blank">/api/v1/productos</a></li>
+                        <li class="mb-1"><code>GET</code> <a href="#{request.contextPath}/api/v1/productos/1" target="_blank">/api/v1/productos/{id}</a></li>
+                        <li><code>GET</code> <a href="#{request.contextPath}/api/v1/admin/estadisticas" target="_blank">/api/v1/admin/estadisticas</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </ui:define>
+
+    <ui:define name="scripts">
+        <script src="#{request.contextPath}/webjars/chart.js/4.4.7/dist/chart.umd.js"></script>
+        <script>
+            (function () {
+                var canvas = document.getElementById('salesChart');
+                if (!canvas || typeof Chart === 'undefined') return;
+                fetch(canvas.getAttribute('data-api'), { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
+                    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+                    .then(function (data) {
+                        var map = data.ventasPorEstado || {};
+                        var labels = Object.keys(map);
+                        if (!labels.length) { canvas.style.display = 'none'; document.getElementById('chartEmpty').style.display = 'block'; return; }
+                        var colors = { entregada: '#34d399', cancelada: '#f87171', pago_en_revision: '#fbbf24', pendiente_pago: '#fb923c',
+                                       en_proceso: '#60a5fa', pago_confirmado: '#38bdf8', reembolsada: '#a78bfa', parcialmente_entregada: '#2dd4bf' };
+                        new Chart(canvas, {
+                            type: 'doughnut',
+                            data: { labels: labels.map(function (l) { return l.replace(/_/g, ' '); }),
+                                    datasets: [{ data: labels.map(function (l) { return map[l]; }),
+                                                 backgroundColor: labels.map(function (l) { return colors[l] || '#7865ff'; }), borderWidth: 0 }] },
+                            options: { maintainAspectRatio: false, cutout: '62%',
+                                       plugins: { legend: { position: 'right', labels: { color: getComputedStyle(document.body).color } } } }
+                        });
+                    })
+                    .catch(function () { canvas.style.display = 'none'; document.getElementById('chartEmpty').style.display = 'block'; });
+            })();
+        </script>
+    </ui:define>
+</ui:composition>

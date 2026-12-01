@@ -1,0 +1,123 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+                xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:pt="jakarta.faces.passthrough">
+
+    <ui:define name="title">#{msg['clients.title']}</ui:define>
+
+    <ui:define name="content">
+        <ui:include src="/WEB-INF/includes/pageheader.xhtml">
+            <ui:param name="icon" value="fa-users"/>
+            <ui:param name="title" value="clients.title"/>
+            <ui:param name="subtitle" value="clients.sub"/>
+        </ui:include>
+
+        <!-- Edición (solo aparece al pulsar "Editar") -->
+        <h:panelGroup rendered="#{clientAdminBean.editing}" layout="block" styleClass="db-card mb-4">
+            <div class="db-card-title"><i class="fa-solid fa-pen"></i> #{msg['clients.form.edit']}</div>
+            <h:form id="formClient">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <h:outputLabel for="nombres" value="#{msg['field.firstname']}" styleClass="form-label"/>
+                        <h:inputText id="nombres" value="#{clientAdminBean.nombres}" styleClass="form-control"
+                                     required="true" requiredMessage="#{msg['validation.required']}"/>
+                        <h:message for="nombres" styleClass="db-field-error"/>
+                    </div>
+                    <div class="col-md-3">
+                        <h:outputLabel for="apellidos" value="#{msg['field.lastname']}" styleClass="form-label"/>
+                        <h:inputText id="apellidos" value="#{clientAdminBean.apellidos}" styleClass="form-control"
+                                     required="true" requiredMessage="#{msg['validation.required']}"/>
+                        <h:message for="apellidos" styleClass="db-field-error"/>
+                    </div>
+                    <div class="col-md-3">
+                        <h:outputLabel for="correo" value="#{msg['field.email']}" styleClass="form-label"/>
+                        <h:inputText id="correo" value="#{clientAdminBean.correo}" styleClass="form-control"
+                                     required="true" requiredMessage="#{msg['validation.required']}"
+                                     validatorMessage="#{msg['validation.email']}">
+                            <f:validateRegex pattern="^[^@\s]+@[^@\s]+\.[^@\s]+$"/>
+                        </h:inputText>
+                        <h:message for="correo" styleClass="db-field-error"/>
+                    </div>
+                    <div class="col-md-3">
+                        <h:outputLabel for="telefono" value="#{msg['field.phone']}" styleClass="form-label"/>
+                        <h:inputText id="telefono" value="#{clientAdminBean.telefono}" styleClass="form-control"/>
+                    </div>
+                    <div class="col-md-3">
+                        <h:outputLabel for="estado" value="#{msg['col.status']}" styleClass="form-label"/>
+                        <h:selectOneMenu id="estado" value="#{clientAdminBean.estado}" styleClass="form-select">
+                            <f:selectItems value="#{clientAdminBean.statuses}" var="s" itemValue="#{s}"
+                                           itemLabel="#{fmt.label('status', s)}"/>
+                        </h:selectOneMenu>
+                    </div>
+                    <div class="col-md-9 d-flex align-items-end gap-2">
+                        <h:commandButton value="#{msg['btn.save']}" action="#{clientAdminBean.save}" styleClass="btn btn-brand"/>
+                        <h:link outcome="/admin/clientes" value="#{msg['btn.cancel']}" styleClass="btn btn-soft"/>
+                    </div>
+                </div>
+            </h:form>
+        </h:panelGroup>
+
+        <!-- Búsqueda (AJAX) -->
+        <h:form id="searchForm" styleClass="mb-3">
+            <div class="row"><div class="col-md-5">
+                <h:inputText id="q" value="#{clientAdminBean.search}" styleClass="form-control"
+                             pt:placeholder="#{msg['clients.search']}" pt:autocomplete="off">
+                    <f:ajax event="keyup" delay="300" execute="@this" render=":clientsTable"/>
+                </h:inputText>
+            </div></div>
+        </h:form>
+
+        <h:panelGroup id="clientsTable" layout="block" styleClass="db-table-wrap">
+            <h:form id="tableClient">
+                <div class="table-responsive">
+                    <table class="table db-table">
+                        <thead>
+                            <tr>
+                                <th>#{msg['col.client']}</th>
+                                <th>#{msg['field.phone']}</th>
+                                <th>#{msg['col.registered']}</th>
+                                <th>#{msg['col.lastaccess']}</th>
+                                <th>#{msg['col.status']}</th>
+                                <th class="text-end">#{msg['col.actions']}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <ui:repeat value="#{clientAdminBean.filtered}" var="c">
+                                <tr>
+                                    <td class="fw-semibold">#{c.nombres} #{c.apellidos}<div class="small text-muted">#{c.correo}</div></td>
+                                    <td>#{c.telefono}</td>
+                                    <td>#{fmt.date(c.fechaRegistro)}</td>
+                                    <td>#{fmt.dateTime(c.ultimoAcceso)}</td>
+                                    <td><span class="db-pill #{fmt.pill(c.estado)}">#{fmt.label('status', c.estado)}</span></td>
+                                    <td>
+                                        <div class="actions">
+                                            <h:commandLink action="#{clientAdminBean.edit(c)}" styleClass="btn btn-soft btn-icon" title="#{msg['btn.edit']}">
+                                                <i class="fa-solid fa-pen"></i>
+                                            </h:commandLink>
+                                            <h:commandLink action="#{clientAdminBean.toggleStatus(c)}" styleClass="btn btn-danger-soft btn-icon"
+                                                           title="#{c.estado eq 'activo' ? msg['btn.deactivate'] : msg['btn.activate']}"
+                                                           pt:data-msg="#{c.estado eq 'activo' ? msg['clients.confirm.block'] : msg['clients.confirm.activate']}"
+                                                           onclick="return window.confirm(this.getAttribute('data-msg'))"
+                                                           rendered="#{c.estado ne 'pendiente'}">
+                                                <i class="fa-solid #{c.estado eq 'activo' ? 'fa-lock' : 'fa-unlock'}"></i>
+                                            </h:commandLink>
+                                            <h:commandLink action="#{clientAdminBean.remove(c)}" styleClass="btn btn-danger-soft btn-icon" title="#{msg['btn.delete']}"
+                                                           pt:data-msg="#{msg['clients.confirm.delete']}" onclick="return window.confirm(this.getAttribute('data-msg'))">
+                                                <i class="fa-solid fa-trash"></i>
+                                            </h:commandLink>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </ui:repeat>
+                        </tbody>
+                    </table>
+                </div>
+            </h:form>
+            <h:panelGroup rendered="#{empty clientAdminBean.filtered}" layout="block" styleClass="db-empty">
+                <i class="fa-solid fa-users"></i> #{msg['clients.empty']}
+            </h:panelGroup>
+        </h:panelGroup>
+    </ui:define>
+</ui:composition>

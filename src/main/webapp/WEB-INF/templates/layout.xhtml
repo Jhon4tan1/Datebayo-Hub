@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="#{localeBean.language}" data-bs-theme="dark"
+      xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:ui="jakarta.faces.facelets">
+
+<!--
+    PLANTILLA MAESTRA (Facelets). Todas las vistas la usan con
+    <ui:composition template="/WEB-INF/templates/layout.xhtml"> y rellenan los huecos
+    con <ui:define>:  metadata · title · content · scripts.
+    Parámetros opcionales (ui:param): bodyClass, mainClass.
+-->
+<f:view locale="#{localeBean.locale}">
+
+    <ui:insert name="metadata"/>
+
+    <h:head>
+        <meta charset="UTF-8"/>
+        <meta name="viewport" content="width=device-width, initial-scale=1"/>
+        <title><ui:insert name="title">#{msg['app.tagline']}</ui:insert> · #{msg['app.name']}</title>
+        <meta name="description" content="#{msg['app.tagline']}"/>
+        <link rel="icon" href="#{resource['images:datebayo-hub-mark.svg']}" type="image/svg+xml"/>
+        <link href="#{request.contextPath}/webjars/bootstrap/5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+        <link href="#{request.contextPath}/webjars/font-awesome/6.5.2/css/all.min.css" rel="stylesheet"/>
+        <h:outputStylesheet library="css" name="datebayo.css"/>
+        <ui:insert name="pageStyles"/>
+        <script>
+            // aplica el tema guardado antes de pintar la página (evita el parpadeo)
+            (function () {
+                try { document.documentElement.setAttribute('data-bs-theme', localStorage.getItem('db-theme') || 'dark'); }
+                catch (e) { }
+            })();
+        </script>
+    </h:head>
+
+    <h:body styleClass="#{bodyClass}">
+
+        <ui:include src="/WEB-INF/includes/navbar.xhtml"/>
+
+        <main class="#{empty mainClass ? 'container py-4 db-main' : mainClass}">
+            <h:panelGroup id="msgsPanel" layout="block">
+                <h:messages id="msgs" globalOnly="true" layout="list" styleClass="db-messages list-unstyled"
+                            infoClass="alert alert-success" warnClass="alert alert-warning"
+                            errorClass="alert alert-danger" fatalClass="alert alert-danger"/>
+            </h:panelGroup>
+
+            <ui:insert name="content"/>
+        </main>
+
+        <ui:include src="/WEB-INF/includes/footer.xhtml"/>
+
+        <script src="#{request.contextPath}/webjars/bootstrap/5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+        <h:outputScript library="js" name="datebayo.js" target="body"/>
+        <ui:insert name="scripts"/>
+    </h:body>
+</f:view>
+</html>

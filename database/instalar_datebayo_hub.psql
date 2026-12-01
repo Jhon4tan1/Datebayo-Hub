@@ -1,0 +1,18 @@
+\set ON_ERROR_STOP on
+
+-- Instalación limpia para la BD local académica datebayo_hub.
+-- Invocar con psql -f database/instalar_datebayo_hub.psql desde la raíz; no usar Query Tool.
+-- Crea la base si falta, carga el esquema y aplica migraciones V2-V4.
+-- Antes de V5, haga un respaldo verificado y ejecute V5 y V6 aparte.
+
+SELECT 'CREATE DATABASE datebayo_hub WITH ENCODING = ''UTF8'' TEMPLATE = template0;'
+WHERE NOT EXISTS (
+    SELECT 1 FROM pg_database WHERE datname = 'datebayo_hub'
+)
+\gexec
+
+\connect datebayo_hub
+\ir datebayo.sql
+\ir migrations/V2_mejoras_comerciales.sql
+\ir migrations/V3_correcciones_catalogo.sql
+\ir migrations/V4_administracion_inventario.sql

@@ -1,0 +1,124 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+                xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets">
+    <ui:param name="mainClass" value="container py-4 db-main hub-main"/>
+    <ui:define name="title">#{msg['app.name']}</ui:define>
+
+    <ui:define name="content">
+        <section class="hub-hero">
+            <div class="hub-hero-copy">
+                <p class="hub-kicker"><span></span> #{msg['landing.kicker']}</p>
+                <h1>#{msg['landing.title']}</h1>
+                <p class="hub-lead">#{msg['landing.lead']}</p>
+                <div class="d-flex flex-wrap gap-2 mt-4">
+                    <h:link outcome="/cliente/tienda" styleClass="btn btn-brand btn-lg">
+                        #{msg['landing.viewall']} <i class="fa-solid fa-arrow-right ms-2"></i>
+                    </h:link>
+                    <h:link outcome="/index" styleClass="btn btn-soft btn-lg">#{msg['login.tab']}</h:link>
+                </div>
+                <p class="hub-disclaimer">#{msg['landing.disclaimer']}</p>
+            </div>
+            <div class="hub-orbit" aria-hidden="true">
+                <div class="hub-orbit-ring ring-one"></div>
+                <div class="hub-orbit-ring ring-two"></div>
+                <div class="hub-orbit-core"><i class="fa-solid fa-play"></i><span>HUB</span></div>
+                <i class="fa-solid fa-film orbit-icon orbit-film"></i>
+                <i class="fa-solid fa-gamepad orbit-icon orbit-game"></i>
+                <i class="fa-solid fa-headphones orbit-icon orbit-audio"></i>
+            </div>
+        </section>
+
+        <section class="row g-4 hub-divisions" aria-label="Datebayo Hub">
+            <div class="col-lg-6">
+                <article class="hub-division-card entertainment-card">
+                    <div class="hub-division-icon"><i class="fa-solid fa-clapperboard"></i></div>
+                    <div class="hub-count">#{storeBean.streamingCount} <span>#{msg['landing.count']}</span></div>
+                    <h2>#{msg['landing.streaming.title']}</h2>
+                    <p>#{msg['landing.streaming.text']}</p>
+                    <h:link outcome="/cliente/tienda" styleClass="btn btn-outline-brand">
+                        #{msg['landing.streaming.cta']} <i class="fa-solid fa-arrow-right ms-2"></i>
+                        <f:param name="division" value="streaming_entertainment"/>
+                    </h:link>
+                </article>
+            </div>
+            <div class="col-lg-6">
+                <article class="hub-division-card gaming-card">
+                    <div class="hub-division-icon"><i class="fa-solid fa-gamepad"></i></div>
+                    <div class="hub-count">#{storeBean.gamingCount} <span>#{msg['landing.count']}</span></div>
+                    <h2>#{msg['landing.gaming.title']}</h2>
+                    <p>#{msg['landing.gaming.text']}</p>
+                    <h:link outcome="/cliente/tienda" styleClass="btn btn-outline-brand">
+                        #{msg['landing.gaming.cta']} <i class="fa-solid fa-arrow-right ms-2"></i>
+                        <f:param name="division" value="gaming_topup"/>
+                    </h:link>
+                </article>
+            </div>
+            <div class="col-lg-6">
+                <article class="hub-division-card ai-card">
+                    <div class="hub-division-icon"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
+                    <div class="hub-count">#{storeBean.aiCount} <span>#{msg['landing.count']}</span></div>
+                    <h2>#{msg['landing.ai.title']}</h2>
+                    <p>#{msg['landing.ai.text']}</p>
+                    <h:link outcome="/cliente/tienda" styleClass="btn btn-outline-brand">
+                        #{msg['landing.ai.cta']} <i class="fa-solid fa-arrow-right ms-2"></i>
+                        <f:param name="division" value="ai_productivity"/>
+                    </h:link>
+                </article>
+            </div>
+            <div class="col-lg-6">
+                <article class="hub-division-card tech-card">
+                    <div class="hub-division-icon"><i class="fa-solid fa-laptop-code"></i></div>
+                    <div class="hub-count">#{storeBean.techCount} <span>#{msg['landing.count']}</span></div>
+                    <h2>#{msg['landing.tech.title']}</h2>
+                    <p>#{msg['landing.tech.text']}</p>
+                    <h:link outcome="/cliente/tienda" styleClass="btn btn-outline-brand">
+                        #{msg['landing.tech.cta']} <i class="fa-solid fa-arrow-right ms-2"></i>
+                        <f:param name="division" value="tech_software"/>
+                    </h:link>
+                </article>
+            </div>
+        </section>
+
+        <section class="hub-featured">
+            <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+                <div>
+                    <p class="hub-kicker mb-2">#{msg['landing.kicker']}</p>
+                    <h2>#{msg['landing.catalog.title']}</h2>
+                    <p class="text-muted mb-0">#{msg['landing.catalog.sub']}</p>
+                </div>
+                <h:link outcome="/cliente/tienda" styleClass="btn btn-soft">#{msg['landing.viewall']}</h:link>
+            </div>
+
+            <h:panelGroup rendered="#{storeBean.loadError}" layout="block" styleClass="alert alert-warning">
+                #{msg['store.error']}
+            </h:panelGroup>
+            <h:panelGroup rendered="#{empty storeBean.featuredProducts and not storeBean.loadError}" layout="block"
+                          styleClass="db-card db-empty">#{msg['landing.catalog.empty']}</h:panelGroup>
+            <div class="row g-4">
+                <ui:repeat value="#{storeBean.featuredProducts}" var="p">
+                    <div class="col-sm-6 col-lg-3">
+                        <article class="db-product hub-feature-card">
+                            <div class="db-cover #{storeBean.catClass(p.category)}">
+                                <h:graphicImage value="#{p.imageUrl}" alt="#{p.name}" rendered="#{not empty p.imageUrl}"/>
+                                <ui:fragment rendered="#{empty p.imageUrl}"><i class="fa-solid #{storeBean.catIcon(p.category)}"></i></ui:fragment>
+                                <span class="db-cat-tag">#{storeBean.categoryLabel(p.category)}</span>
+                            </div>
+                            <div class="db-product-body">
+                                <span class="hub-product-division">#{storeBean.divisionLabel(p.division)}</span>
+                                <h3>#{p.name}</h3>
+                                <p>#{p.description}</p>
+                                <div class="db-price"><small>S/</small>#{fmt.money(p.price)}</div>
+                                <ui:fragment rendered="#{p.referencePrice}"><small class="db-price-note">#{msg['store.price.reference']}</small></ui:fragment>
+                                <h:link outcome="/cliente/producto" styleClass="btn btn-soft w-100 mt-3">
+                                    #{msg['store.detail']} <f:param name="id" value="#{p.idProduct}"/>
+                                </h:link>
+                            </div>
+                        </article>
+                    </div>
+                </ui:repeat>
+            </div>
+        </section>
+    </ui:define>
+</ui:composition>

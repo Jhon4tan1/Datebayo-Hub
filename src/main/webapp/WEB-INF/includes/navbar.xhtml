@@ -1,0 +1,165 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets">
+
+    <nav class="navbar navbar-expand-lg db-nav sticky-top">
+        <div class="container">
+
+            <h:link outcome="#{authBean.loggedIn ? authBean.homeOutcome : '/inicio'}" styleClass="navbar-brand db-brand" title="Datebayo Hub">
+                <h:graphicImage library="images" name="datebayo-hub-logo.svg" alt="Datebayo Hub" styleClass="db-brand-logo"/>
+            </h:link>
+
+            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#dbMenu"
+                    aria-controls="dbMenu" aria-expanded="false" aria-label="#{msg['nav.menu']}">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+
+            <div class="collapse navbar-collapse" id="dbMenu">
+
+                <!-- Enlaces según el rol (rendered + EL) -->
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                    <ui:fragment rendered="#{not authBean.admin and not authBean.employee}">
+                        <ui:include src="/WEB-INF/includes/navitem.xhtml">
+                            <ui:param name="to" value="/cliente/tienda"/>
+                            <ui:param name="label" value="nav.store"/>
+                            <ui:param name="icon" value="fa-store"/>
+                        </ui:include>
+                    </ui:fragment>
+                    <ui:fragment rendered="#{authBean.client}">
+                        <ui:include src="/WEB-INF/includes/navitem.xhtml">
+                            <ui:param name="to" value="/cliente/descubrir"/>
+                            <ui:param name="label" value="discovery.title"/>
+                            <ui:param name="icon" value="fa-clapperboard"/>
+                        </ui:include>
+                    </ui:fragment>
+                    <ui:fragment rendered="#{authBean.client}">
+                        <ui:include src="/WEB-INF/includes/navitem.xhtml">
+                            <ui:param name="to" value="/cliente/perfil"/>
+                            <ui:param name="label" value="nav.profile"/>
+                            <ui:param name="icon" value="fa-user"/>
+                        </ui:include>
+                    </ui:fragment>
+
+                    <ui:fragment rendered="#{authBean.admin}">
+                        <ui:include src="/WEB-INF/includes/navitem.xhtml">
+                            <ui:param name="to" value="/admin/dashboard"/>
+                            <ui:param name="label" value="nav.dashboard"/>
+                            <ui:param name="icon" value="fa-gauge-high"/>
+                        </ui:include>
+                        <ui:include src="/WEB-INF/includes/navitem.xhtml">
+                            <ui:param name="to" value="/admin/pedidos"/>
+                            <ui:param name="label" value="nav.orders"/>
+                            <ui:param name="icon" value="fa-receipt"/>
+                        </ui:include>
+                        <ui:include src="/WEB-INF/includes/navitem.xhtml">
+                            <ui:param name="to" value="/admin/catalogo"/>
+                            <ui:param name="label" value="nav.catalog"/>
+                            <ui:param name="icon" value="fa-tags"/>
+                        </ui:include>
+                        <ui:include src="/WEB-INF/includes/navitem.xhtml">
+                            <ui:param name="to" value="/admin/inventario"/>
+                            <ui:param name="label" value="nav.inventory"/>
+                            <ui:param name="icon" value="fa-boxes-stacked"/>
+                        </ui:include>                        <ui:include src="/WEB-INF/includes/navitem.xhtml">
+                            <ui:param name="to" value="/admin/metodos-pago"/>
+                            <ui:param name="label" value="nav.payment.settings"/>
+                            <ui:param name="icon" value="fa-wallet"/>
+                        </ui:include>
+                        <ui:include src="/WEB-INF/includes/navitem.xhtml">
+                            <ui:param name="to" value="/admin/cupones"/>
+                            <ui:param name="label" value="nav.coupons"/>
+                            <ui:param name="icon" value="fa-ticket"/>
+                        </ui:include>
+                        <ui:include src="/WEB-INF/includes/navitem.xhtml">
+                            <ui:param name="to" value="/admin/empleados"/>
+                            <ui:param name="label" value="nav.employees"/>
+                            <ui:param name="icon" value="fa-user-tie"/>
+                        </ui:include>
+                        <ui:include src="/WEB-INF/includes/navitem.xhtml">
+                            <ui:param name="to" value="/admin/clientes"/>
+                            <ui:param name="label" value="nav.clients"/>
+                            <ui:param name="icon" value="fa-users"/>
+                        </ui:include>
+                    </ui:fragment>
+
+                    <ui:fragment rendered="#{authBean.employee}">
+                        <ui:include src="/WEB-INF/includes/navitem.xhtml">
+                            <ui:param name="to" value="/empleado/dashboard"/>
+                            <ui:param name="label" value="nav.dashboard"/>
+                            <ui:param name="icon" value="fa-gauge-high"/>
+                        </ui:include>
+                        <ui:include src="/WEB-INF/includes/navitem.xhtml">
+                            <ui:param name="to" value="/empleado/pedidos"/>
+                            <ui:param name="label" value="nav.orders"/>
+                            <ui:param name="icon" value="fa-receipt"/>
+                        </ui:include>
+                    </ui:fragment>
+                </ul>
+
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+
+                    <!-- Carrito (solo clientes). Se actualiza por AJAX con id="navCart" -->
+                    <h:panelGroup id="navCart" layout="block" rendered="#{authBean.client}">
+                        <h:link outcome="/cliente/carrito" styleClass="btn btn-ghost position-relative">
+                            <i class="fa-solid fa-cart-shopping"></i>
+                            <h:outputText value="#{cartBean.count}" rendered="#{cartBean.count gt 0}"
+                                          styleClass="db-cart-badge"/>
+                        </h:link>
+                    </h:panelGroup>
+
+                    <!-- Selector de idioma: una misma vista usa cinco Resource Bundles. -->
+                    <h:form id="langForm" styleClass="db-lang-switch">
+                        <h:commandLink action="#{localeBean.change('es')}" immediate="true" value="ES"
+                                       styleClass="#{localeBean.language eq 'es' ? 'active' : ''}"/>
+                        <span class="db-lang-sep">/</span>
+                        <h:commandLink action="#{localeBean.change('en')}" immediate="true" value="EN"
+                                       styleClass="#{localeBean.language eq 'en' ? 'active' : ''}"/>
+                        <span class="db-lang-sep">/</span>
+                        <h:commandLink action="#{localeBean.change('pt')}" immediate="true" value="PT"
+                                       styleClass="#{localeBean.language eq 'pt' ? 'active' : ''}"/>
+                        <span class="db-lang-sep">/</span>
+                        <h:commandLink action="#{localeBean.change('fr')}" immediate="true" value="FR"
+                                       styleClass="#{localeBean.language eq 'fr' ? 'active' : ''}"/>
+                        <span class="db-lang-sep">/</span>
+                        <h:commandLink action="#{localeBean.change('it')}" immediate="true" value="IT"
+                                       styleClass="#{localeBean.language eq 'it' ? 'active' : ''}"/>
+                    </h:form>
+
+                    <!-- Tema claro / oscuro -->
+                    <button type="button" class="btn btn-ghost" data-db-theme-toggle="true"
+                            title="#{msg['nav.theme']}" aria-label="#{msg['nav.theme']}">
+                        <i class="fa-solid fa-circle-half-stroke"></i>
+                    </button>
+
+                    <!-- Usuario -->
+                    <h:link outcome="/index" rendered="#{not authBean.loggedIn}"
+                            styleClass="btn btn-outline-brand btn-sm">#{msg['login.tab']}</h:link>
+                    <ui:fragment rendered="#{authBean.loggedIn}">
+                        <div class="dropdown">
+                            <button class="btn btn-user dropdown-toggle" type="button" data-bs-toggle="dropdown"
+                                    aria-expanded="false">
+                                <span class="db-avatar">#{authBean.initial}</span>
+                                <span class="d-none d-xxl-inline">#{authBean.fullName}</span>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end db-dropdown">
+                                <li class="dropdown-header">
+                                    #{authBean.email}<br/>
+                                    <span class="badge db-role">#{msg[authBean.roleKey]}</span>
+                                </li>
+                                <li><hr class="dropdown-divider"/></li>
+                                <li>
+                                    <h:form id="logoutForm">
+                                        <h:commandLink action="#{authBean.logout}" styleClass="dropdown-item">
+                                            <i class="fa-solid fa-right-from-bracket me-2"></i> #{msg['nav.logout']}
+                                        </h:commandLink>
+                                    </h:form>
+                                </li>
+                            </ul>
+                        </div>
+                    </ui:fragment>
+                </div>
+            </div>
+        </div>
+    </nav>
+</ui:composition>

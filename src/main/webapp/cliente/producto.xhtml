@@ -1,0 +1,75 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+                xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets">
+
+    <!-- Parámetro de la URL: /cliente/producto.xhtml?id=3 -->
+    <ui:define name="metadata">
+        <f:metadata>
+            <f:viewParam name="id" value="#{storeBean.productId}"/>
+            <f:viewAction action="#{storeBean.loadProduct}"/>
+        </f:metadata>
+    </ui:define>
+
+    <ui:define name="title">#{storeBean.product.name}</ui:define>
+
+    <ui:define name="content">
+        <h:link outcome="/cliente/tienda" styleClass="btn btn-soft mb-4">
+            <i class="fa-solid fa-arrow-left me-1"></i> #{msg['product.back']}
+        </h:link>
+
+        <div class="row g-4 align-items-start">
+            <div class="col-md-5">
+                <div class="db-cover detail-cover #{storeBean.catClass(storeBean.product.category)}">
+                    <h:graphicImage value="#{storeBean.product.imageUrl}" alt="#{storeBean.product.name}"
+                                    rendered="#{not empty storeBean.product.imageUrl}"/>
+                    <ui:fragment rendered="#{empty storeBean.product.imageUrl}"><i class="fa-solid #{storeBean.catIcon(storeBean.product.category)}"></i></ui:fragment>
+                    <span class="db-cat-tag">#{storeBean.categoryLabel(storeBean.product.category)}</span>
+                </div>
+            </div>
+            <div class="col-md-7">
+                <div class="db-card">
+                    <h1 class="h2 mb-2">#{storeBean.product.name}</h1>
+                    <p class="text-muted">#{storeBean.product.description}</p>
+
+                    <div class="detail-price mt-3"><small class="fs-6 text-muted">S/</small> #{fmt.money(storeBean.product.price)}</div>
+                    <ui:fragment rendered="#{storeBean.product.referencePrice}"><div class="db-price-note">#{msg['store.price.reference']}</div></ui:fragment>
+                    <h:panelGroup rendered="#{fxBean.available}" layout="block" styleClass="db-usd mb-3">
+                        ≈ US$ #{fmt.money(fxBean.usd(storeBean.product.price))} · 1 USD = S/ #{fmt.money(fxBean.rate.usdToPen)}
+                    </h:panelGroup>
+                    <h:panelGroup rendered="#{not fxBean.available}" layout="block" styleClass="db-usd mb-3">
+                        <i class="fa-solid fa-triangle-exclamation text-warning"></i> #{fxBean.errorMessage}
+                    </h:panelGroup>
+
+                    <ul class="list-unstyled small text-muted mb-4">
+                        <ui:fragment rendered="#{not empty storeBean.product.duration}"><li><i class="fa-regular fa-clock text-warning me-2"></i>#{storeBean.product.duration}</li></ui:fragment>
+                        <ui:fragment rendered="#{not empty storeBean.product.purchaseRequirements}"><li><i class="fa-solid fa-circle-info text-warning me-2"></i>#{storeBean.product.purchaseRequirements}</li></ui:fragment>
+                        <li><i class="fa-solid fa-bolt text-warning me-2"></i>#{msg['product.delivery']}</li>
+                        <li><i class="fa-solid fa-shield-halved text-warning me-2"></i>#{msg['product.warranty']}</li>
+                        <li>
+                            <i class="fa-solid fa-box text-warning me-2"></i>
+                            <h:outputText rendered="#{storeBean.product.stockAvailable le 0}" value="#{msg['store.stock.out']}"/>
+                            <h:outputText rendered="#{storeBean.product.stockAvailable gt 0 and not storeBean.product.purchasable}" value="#{msg['store.stock.review']}"/>
+                            <h:outputFormat rendered="#{storeBean.product.purchasable}" value="#{msg['store.stock.left']}">
+                                <f:param value="#{storeBean.product.sellableStockAvailable}"/>
+                            </h:outputFormat>
+                        </li>
+                    </ul>
+
+                    <h:form id="addForm">
+                        <h:panelGroup rendered="#{authBean.client}">
+                            <h:commandButton value="#{msg['store.add']}" action="#{cartBean.add(storeBean.product.idProduct)}"
+                                             disabled="#{not storeBean.product.purchasable}" styleClass="btn btn-brand btn-lg">
+                                <f:ajax execute="@this" render=":navCart :msgsPanel"/>
+                            </h:commandButton>
+                            <h:link outcome="/cliente/carrito" value="#{msg['cart.go']}" styleClass="btn btn-soft btn-lg ms-2"/>
+                        </h:panelGroup>
+                        <h:link rendered="#{not authBean.client}" outcome="/index" value="#{msg['store.loginToBuy']}"
+                                styleClass="btn btn-brand btn-lg"/>
+                    </h:form>
+                </div>
+            </div>
+        </div>
+    </ui:define>
+</ui:composition>

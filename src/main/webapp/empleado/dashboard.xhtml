@@ -1,0 +1,46 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+                xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:ui="jakarta.faces.facelets">
+
+    <ui:define name="title">#{msg['dash.title']}</ui:define>
+
+    <ui:define name="content">
+        <ui:include src="/WEB-INF/includes/pageheader.xhtml">
+            <ui:param name="icon" value="fa-gauge-high"/>
+            <ui:param name="title" value="dash.emp.title"/>
+            <ui:param name="subtitle" value="dash.emp.sub"/>
+        </ui:include>
+
+        <div class="row g-3">
+            <div class="col-md-6 col-xl-4">
+                <h:link outcome="/empleado/pedidos" styleClass="db-kpi">
+                    <span class="db-kpi-icon warn"><i class="fa-solid fa-hourglass-half"></i></span>
+                    <div><div class="db-kpi-value">#{dashboardBean.stats.pedidosPendientes}</div><div class="db-kpi-label">#{msg['kpi.pending']}</div></div>
+                </h:link>
+            </div>
+            <div class="col-md-6 col-xl-4">
+                <div class="db-kpi">
+                    <span class="db-kpi-icon ok"><i class="fa-solid fa-circle-check"></i></span>
+                    <div><div class="db-kpi-value">#{dashboardBean.stats.ventasEntregadas}</div><div class="db-kpi-label">#{msg['kpi.delivered']}</div></div>
+                </div>
+            </div>
+            <div class="col-md-6 col-xl-4">
+                <div class="db-kpi">
+                    <span class="db-kpi-icon"><i class="fa-solid fa-user-tie"></i></span>
+                    <div><div class="db-kpi-value fs-5">#{authBean.fullName}</div><div class="db-kpi-label">#{authBean.email}</div></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="db-card mt-4">
+            <div class="db-card-title"><i class="fa-solid fa-list-check"></i> #{msg['dash.emp.howto']}</div>
+            <ol class="mb-3 text-muted">
+                <li>#{msg['dash.emp.step1']}</li>
+                <li>#{msg['dash.emp.step2']}</li>
+                <li>#{msg['dash.emp.step3']}</li>
+            </ol>
+            <h:link outcome="/empleado/pedidos" value="#{msg['dash.emp.go']}" styleClass="btn btn-brand"/>
+        </div>
+    </ui:define>
+</ui:composition>

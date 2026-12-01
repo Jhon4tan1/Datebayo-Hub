@@ -1,0 +1,206 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+                xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:pt="jakarta.faces.passthrough">
+    <ui:define name="title">#{msg['discovery.title']}</ui:define>
+    <ui:define name="pageStyles">
+        <h:outputStylesheet library="css" name="descubrir-v2.css"/>
+    </ui:define>
+    <ui:define name="content">
+        <main class="discovery-page">
+            <header class="discovery-heading">
+                <div>
+                    <span class="discovery-kicker"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> #{msg['discovery.kicker']}</span>
+                    <h1>#{msg['discovery.title']}</h1>
+                    <p>#{msg['discovery.subtitle']}</p>
+                </div>
+                <span class="discovery-region"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> #{msg['discovery.region']}</span>
+            </header>
+
+            <h:form id="discoverySearch" styleClass="discovery-search">
+                <div class="discovery-search-input">
+                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                    <h:inputText id="query" value="#{discoveryBean.query}" styleClass="form-control"
+                                 pt:placeholder="#{msg['discovery.search.placeholder']}" pt:maxlength="100"
+                                 pt:autocomplete="off" pt:aria-label="#{msg['discovery.search.placeholder']}"/>
+                </div>
+                <h:commandButton action="#{discoveryBean.search}" value="#{msg['discovery.search.button']}" styleClass="btn btn-brand discovery-search-button">
+                    <f:ajax execute="@form" render=":discoveryContent"/>
+                </h:commandButton>
+            </h:form>
+
+            <h:form id="discoveryFilters" styleClass="discovery-tools">
+                <section class="discovery-provider-section" aria-labelledby="provider-filter-title">
+                    <h2 id="provider-filter-title">#{msg['discovery.filters.providers']}</h2>
+                    <nav class="discovery-provider-bar" aria-label="#{msg['discovery.filters.providers']}">
+                        <h:commandLink action="#{discoveryBean.selectProvider('')}"
+                                       styleClass="discovery-provider-chip discovery-provider-all #{empty discoveryBean.providerId ? 'active' : ''}"
+                                       title="#{msg['discovery.filters.providerAll']}">
+                            <span>#{msg['discovery.filters.providerAll']}</span>
+                            <f:ajax execute="@this" render=":discoveryFilters :discoveryContent"/>
+                        </h:commandLink>
+                        <ui:repeat value="#{discoveryBean.providers}" var="provider">
+                            <h:commandLink action="#{discoveryBean.selectProvider(provider.id)}"
+                                           styleClass="discovery-provider-chip #{discoveryBean.providerId eq provider.id ? 'active' : ''}"
+                                           title="#{provider.name}" pt:aria-label="#{provider.name}">
+                                <h:graphicImage value="#{provider.logoUrl}" alt="#{provider.name}" rendered="#{not empty provider.logoUrl}"/>
+                                <span class="discovery-visually-hidden">#{provider.name}</span>
+                                <f:ajax execute="@this" render=":discoveryFilters :discoveryContent"/>
+                            </h:commandLink>
+                        </ui:repeat>
+                    </nav>
+                </section>
+
+                <div class="discovery-filter-toolbar">
+                    <nav class="discovery-type-filters" aria-label="#{msg['discovery.filters.contentType']}">
+                        <h:commandLink action="#{discoveryBean.selectFilter('all')}" styleClass="discovery-filter-chip #{discoveryBean.filter eq 'all' ? 'active' : ''}">
+                            #{msg['discovery.filter.all']}<f:ajax execute="@this" render=":discoveryFilters :discoveryContent"/>
+                        </h:commandLink>
+                        <h:commandLink action="#{discoveryBean.selectFilter('movie')}" styleClass="discovery-filter-chip #{discoveryBean.filter eq 'movie' ? 'active' : ''}">
+                            #{msg['discovery.filter.movies']}<f:ajax execute="@this" render=":discoveryFilters :discoveryContent"/>
+                        </h:commandLink>
+                        <h:commandLink action="#{discoveryBean.selectFilter('tv')}" styleClass="discovery-filter-chip #{discoveryBean.filter eq 'tv' ? 'active' : ''}">
+                            #{msg['discovery.filter.series']}<f:ajax execute="@this" render=":discoveryFilters :discoveryContent"/>
+                        </h:commandLink>
+                        <h:commandLink action="#{discoveryBean.selectFilter('anime')}" styleClass="discovery-filter-chip #{discoveryBean.filter eq 'anime' ? 'active' : ''}">
+                            #{msg['discovery.filter.anime']}<f:ajax execute="@this" render=":discoveryFilters :discoveryContent"/>
+                        </h:commandLink>
+                    </nav>
+
+                    <div class="discovery-advanced-filters">
+                        <div class="discovery-select-wrap">
+                            <h:outputLabel for="genre" value="#{msg['discovery.filters.genre']}"/>
+                            <h:selectOneMenu id="genre" value="#{discoveryBean.genreSelection}" styleClass="form-select">
+                                <f:selectItem itemValue="" itemLabel="#{msg['discovery.filters.anyGenre']}" noSelectionOption="true"/>
+                                <f:selectItems value="#{discoveryBean.genres}" var="genre"
+                                               itemValue="#{genre.selection}"
+                                               itemLabel="#{genre.name} · #{genre.mediaType eq 'movie' ? msg['discovery.filter.movies'] : msg['discovery.filter.series']}"/>
+                                <f:ajax event="change" execute="@this" listener="#{discoveryBean.applyFilters}" render=":discoveryContent"/>
+                            </h:selectOneMenu>
+                        </div>
+                        <div class="discovery-select-wrap">
+                            <h:outputLabel for="year" value="#{msg['discovery.filters.year']}"/>
+                            <h:selectOneMenu id="year" value="#{discoveryBean.year}" styleClass="form-select">
+                                <f:selectItem itemValue="" itemLabel="#{msg['discovery.filters.anyYear']}" noSelectionOption="true"/>
+                                <f:selectItems value="#{discoveryBean.yearOptions}"/>
+                                <f:ajax event="change" execute="@this" listener="#{discoveryBean.applyFilters}" render=":discoveryContent"/>
+                            </h:selectOneMenu>
+                        </div>
+                        <div class="discovery-select-wrap discovery-rating-select">
+                            <h:outputLabel for="rating" value="#{msg['discovery.filters.rating']}"/>
+                            <h:selectOneMenu id="rating" value="#{discoveryBean.minRating}" styleClass="form-select">
+                                <f:selectItem itemValue="0" itemLabel="#{msg['discovery.filters.anyRating']}"/>
+                                <f:selectItem itemValue="5" itemLabel="5+"/>
+                                <f:selectItem itemValue="6" itemLabel="6+"/>
+                                <f:selectItem itemValue="7" itemLabel="7+"/>
+                                <f:selectItem itemValue="8" itemLabel="8+"/>
+                                <f:selectItem itemValue="9" itemLabel="9+"/>
+                                <f:ajax event="change" execute="@this" listener="#{discoveryBean.applyFilters}" render=":discoveryContent"/>
+                            </h:selectOneMenu>
+                        </div>
+                        <span class="discovery-sort-label"><i class="fa-solid fa-arrow-down-wide-short" aria-hidden="true"></i> #{msg['discovery.filters.popularity']}</span>
+                        <h:commandButton action="#{discoveryBean.resetFilters}" value="#{msg['discovery.filters.reset']}" styleClass="btn btn-soft discovery-reset-button">
+                            <f:ajax execute="@this" render=":discoverySearch :discoveryFilters :discoveryContent"/>
+                        </h:commandButton>
+                    </div>
+                </div>
+            </h:form>
+
+            <h:panelGroup id="discoveryContent" layout="block" styleClass="discovery-content">
+                <h:form id="discoveryResultsForm">
+                    <h:panelGroup rendered="#{not discoveryBean.featureEnabled}" layout="block" styleClass="alert alert-info">
+                        #{msg['discovery.disabled']}
+                    </h:panelGroup>
+                    <h:panelGroup rendered="#{discoveryBean.featureEnabled and not discoveryBean.configured}" layout="block" styleClass="alert alert-info">
+                        #{msg['discovery.notConfigured']}
+                    </h:panelGroup>
+                    <h:panelGroup rendered="#{not empty discoveryBean.errorKey}" layout="block" styleClass="alert alert-warning">
+                        <h:outputText rendered="#{discoveryBean.errorKey eq 'discovery.error.connection'}" value="#{msg['discovery.error.connection']}"/>
+                        <h:outputText rendered="#{discoveryBean.errorKey eq 'discovery.error.timeout'}" value="#{msg['discovery.error.timeout']}"/>
+                        <h:outputText rendered="#{discoveryBean.errorKey eq 'discovery.error.notFound'}" value="#{msg['discovery.error.notFound']}"/>
+                        <h:outputText rendered="#{discoveryBean.errorKey eq 'discovery.error.badRequest'}" value="#{msg['discovery.error.badRequest']}"/>
+                        <h:outputText rendered="#{discoveryBean.errorKey eq 'discovery.error.unauthorized'}" value="#{msg['discovery.error.unauthorized']}"/>
+                        <h:outputText rendered="#{discoveryBean.errorKey eq 'discovery.error.rateLimit'}" value="#{msg['discovery.error.rateLimit']}"/>
+                        <h:outputText rendered="#{discoveryBean.errorKey eq 'discovery.error.server'}" value="#{msg['discovery.error.server']}"/>
+                        <h:outputText rendered="#{discoveryBean.errorKey eq 'discovery.error.response'}" value="#{msg['discovery.error.response']}"/>
+                    </h:panelGroup>
+
+                    <div class="discovery-results-head">
+                        <div><h2>#{msg['discovery.popular']}</h2><p>#{msg['discovery.popular.subtitle']}</p></div>
+                        <span class="discovery-results-count">#{discoveryBean.titles.size()} #{msg['discovery.results.label']}</span>
+                    </div>
+
+                    <div class="discovery-grid">
+                        <ui:repeat value="#{discoveryBean.titles}" var="title">
+                            <h:commandLink action="#{discoveryBean.open(title)}" styleClass="discovery-card-link" title="#{msg['discovery.details.button']}: #{title.title}">
+                                <article class="discovery-card">
+                                    <div class="discovery-poster">
+                                        <h:graphicImage value="#{title.posterUrl}" alt="#{title.title}" rendered="#{not empty title.posterUrl}"/>
+                                        <h:panelGroup rendered="#{empty title.posterUrl}" layout="block" styleClass="discovery-no-poster"><i class="fa-solid fa-film" aria-hidden="true"></i></h:panelGroup>
+                                    </div>
+                                    <div class="discovery-card-body">
+                                        <h3>#{title.title}</h3>
+                                        <div class="discovery-card-meta"><span>#{title.year}</span><span><i class="fa-solid fa-star" aria-hidden="true"></i> <h:outputText value="#{title.voteAverage}"><f:convertNumber maxFractionDigits="1"/></h:outputText></span></div>
+                                    </div>
+                                </article>
+                                <f:ajax execute="@this" render=":discoveryContent"/>
+                            </h:commandLink>
+                        </ui:repeat>
+                    </div>
+
+                    <h:panelGroup rendered="#{discoveryBean.configured and empty discoveryBean.titles and not discoveryBean.searchError}" layout="block" styleClass="discovery-empty">
+                        <i class="fa-solid fa-film" aria-hidden="true"></i><strong>#{msg['discovery.empty']}</strong>
+                        <span>#{msg['discovery.empty.hint']}</span>
+                    </h:panelGroup>
+
+                    <h:panelGroup id="discoveryDetail" rendered="#{discoveryBean.details ne null}" layout="block" styleClass="discovery-detail">
+                        <div class="discovery-detail-poster">
+                            <h:graphicImage value="#{discoveryBean.details.title.posterUrl}" alt="#{discoveryBean.details.title.title}" rendered="#{not empty discoveryBean.details.title.posterUrl}"/>
+                        </div>
+                        <div class="discovery-detail-copy">
+                            <h:commandButton action="#{discoveryBean.closeDetails}" value="#{msg['discovery.detail.close']}" styleClass="btn btn-soft discovery-detail-close"><f:ajax execute="@this" render=":discoveryContent"/></h:commandButton>
+                            <span class="discovery-kicker">#{msg['discovery.detail.kicker']}</span>
+                            <h2>#{discoveryBean.details.title.title}</h2>
+                            <div class="discovery-detail-meta">
+                                <span>#{discoveryBean.details.title.year}</span>
+                                <span><i class="fa-solid fa-star" aria-hidden="true"></i> <h:outputText value="#{discoveryBean.details.title.voteAverage}"><f:convertNumber maxFractionDigits="1"/></h:outputText></span>
+                                <span>#{discoveryBean.details.genres}</span>
+                            </div>
+                            <p class="discovery-overview">#{empty discoveryBean.details.title.overview ? msg['discovery.overview.missing'] : discoveryBean.details.title.overview}</p>
+                            <h3>#{msg['discovery.providers.title']}</h3>
+                            <h:panelGroup layout="block" rendered="#{not discoveryBean.details.availabilityKnown}" styleClass="discovery-availability-note">#{msg['discovery.providers.unknown']}</h:panelGroup>
+                            <h:panelGroup layout="block" rendered="#{discoveryBean.details.availabilityKnown and empty discoveryBean.details.providers}" styleClass="discovery-availability-note">#{msg['discovery.providers.none']}</h:panelGroup>
+                            <div class="discovery-provider-list">
+                                <ui:repeat value="#{discoveryBean.details.providers}" var="provider">
+                                    <div class="discovery-provider">
+                                        <h:graphicImage value="#{provider.logoUrl}" alt="" rendered="#{not empty provider.logoUrl}"/>
+                                        <strong>#{provider.name}</strong>
+                                        <span>#{msg['discovery.provider.'.concat(provider.category)]}</span>
+                                    </div>
+                                </ui:repeat>
+                            </div>
+                        </div>
+                    </h:panelGroup>
+
+                    <h:panelGroup rendered="#{discoveryBean.configured}" layout="block" styleClass="discovery-pagination">
+                        <h:commandButton action="#{discoveryBean.previousPage}" value="#{msg['discovery.page.previous']}" disabled="#{discoveryBean.page le 1}" styleClass="btn btn-soft"><f:ajax execute="@this" render=":discoveryContent"/></h:commandButton>
+                        <span>#{msg['discovery.page']} #{discoveryBean.page}</span>
+                        <h:commandButton action="#{discoveryBean.nextPage}" value="#{msg['discovery.page.next']}" styleClass="btn btn-soft"><f:ajax execute="@this" render=":discoveryContent"/></h:commandButton>
+                    </h:panelGroup>
+                </h:form>
+            </h:panelGroup>
+
+            <footer class="discovery-credits">
+                <div class="discovery-attribution-mark">
+                    <h:outputLink value="https://www.themoviedb.org" target="_blank" rel="noopener noreferrer" title="TMDB">
+                        <h:graphicImage value="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_square_2-d537fb228cf3ded904ef09b136fe3fec72548ebc1fea3fbbd1ad9e36364db38b.svg" alt="TMDB" styleClass="discovery-tmdb-logo"/>
+                    </h:outputLink>
+                    <p>#{msg['discovery.credits']} <h:outputLink value="https://www.justwatch.com/pe" target="_blank" rel="noopener noreferrer">JustWatch</h:outputLink></p>
+                </div>
+                <p class="discovery-legal-notice">#{msg['discovery.legal.notice']}</p>
+            </footer>
+        </main>
+    </ui:define>
+</ui:composition>

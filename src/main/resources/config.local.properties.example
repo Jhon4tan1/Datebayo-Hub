@@ -1,0 +1,14 @@
+# Copia este archivo como  config.local.properties  (en esta misma carpeta) y completa tus datos.
+# config.local.properties está en .gitignore: no se sube a GitHub.
+# También puedes usar la variable de entorno DATEBAYO_DB_PASSWORD.
+# o propiedades de la JVM (-Ddatebayo.db.password=...).
+
+datebayo.db.url=jdbc:postgresql://localhost:5432/datebayo_hub
+datebayo.db.user=postgres
+datebayo.db.password=TU_CONTRASEÑA_DE_POSTGRES
+
+# La clave AES-GCM se crea de forma local al guardar la primera credencial de inventario.
+# No copies claves privadas al repositorio ni configures una clave nueva si ya existen datos cifrados.
+
+# Carpeta donde se guardan los comprobantes de pago (por defecto ~/datebayo-uploads)
+# datebayo.uploads.dir=C:/datebayo-uploads

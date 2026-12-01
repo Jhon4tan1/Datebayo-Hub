@@ -1,0 +1,237 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+                xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:pt="jakarta.faces.passthrough">
+
+    <ui:define name="title">#{msg['coupons.title']}</ui:define>
+
+    <ui:define name="content">
+        <ui:include src="/WEB-INF/includes/pageheader.xhtml">
+            <ui:param name="icon" value="fa-ticket"/>
+            <ui:param name="title" value="coupons.title"/>
+            <ui:param name="subtitle" value="coupons.sub"/>
+        </ui:include>
+
+        <div class="row g-4">
+
+            <!-- ===================== CAMPAÑAS ===================== -->
+            <div class="col-xl-6">
+                <h2 class="h5 mb-3"><i class="fa-solid fa-bullhorn text-warning me-2"></i>#{msg['campaign.title']}</h2>
+
+                <div class="db-card mb-3">
+                    <h:form id="formCampaign">
+                        <div class="row g-3 align-items-end">
+                            <div class="col-md-5">
+                                <h:outputLabel for="cname" value="#{msg['field.name']}" styleClass="form-label"/>
+                                <h:inputText id="cname" value="#{couponAdminBean.campaignName}" styleClass="form-control"
+                                             required="true" requiredMessage="#{msg['validation.required']}"/>
+                                <h:message for="cname" styleClass="db-field-error"/>
+                            </div>
+                            <div class="col-md-3">
+                                <h:outputLabel for="ctype" value="#{msg['campaign.discount.type']}" styleClass="form-label"/>
+                                <h:selectOneMenu id="ctype" value="#{couponAdminBean.campaignType}" styleClass="form-select">
+                                    <f:selectItem itemValue="porcentaje" itemLabel="#{msg['campaign.discount.percent']}"/>
+                                    <f:selectItem itemValue="monto_fijo" itemLabel="#{msg['campaign.discount.fixed']}"/>
+                                </h:selectOneMenu>
+                            </div>
+                            <h:panelGroup rendered="#{couponAdminBean.campaignType eq 'porcentaje'}" layout="block" styleClass="col-md-4">
+                                <h:outputLabel for="cpct" value="#{msg['field.percent']}" styleClass="form-label"/>
+                                <h:inputText id="cpct" value="#{couponAdminBean.campaignPercent}" styleClass="form-control"
+                                             required="true" requiredMessage="#{msg['validation.required']}"
+                                             converterMessage="#{msg['validation.number']}"/>
+                                <h:message for="cpct" styleClass="db-field-error"/>
+                            </h:panelGroup>
+                            <h:panelGroup rendered="#{couponAdminBean.campaignType eq 'monto_fijo'}" layout="block" styleClass="col-md-4">
+                                <h:outputLabel for="camount" value="#{msg['campaign.discount.amount']}" styleClass="form-label"/>
+                                <h:inputText id="camount" value="#{couponAdminBean.campaignValue}" styleClass="form-control" required="true" converterMessage="#{msg['validation.number']}" pt:inputmode="decimal"/>
+                                <h:message for="camount" styleClass="db-field-error"/>
+                            </h:panelGroup>
+                            <div class="col-md-3">
+                                <h:outputLabel for="cstart" value="#{msg['campaign.start']}" styleClass="form-label"/>
+                                <h:inputText id="cstart" value="#{couponAdminBean.campaignStart}" styleClass="form-control" required="true" pt:type="date">
+                                    <f:convertDateTime type="localDate" pattern="yyyy-MM-dd"/>
+                                </h:inputText>
+                            </div>
+                            <div class="col-md-3">
+                                <h:outputLabel for="cend" value="#{msg['campaign.end']}" styleClass="form-label"/>
+                                <h:inputText id="cend" value="#{couponAdminBean.campaignEnd}" styleClass="form-control" required="true" pt:type="date">
+                                    <f:convertDateTime type="localDate" pattern="yyyy-MM-dd"/>
+                                </h:inputText>
+                            </div>
+                            <h:panelGroup rendered="#{couponAdminBean.editingCampaign}" layout="block" styleClass="col-md-4">
+                                <h:outputLabel for="cstate" value="#{msg['col.status']}" styleClass="form-label"/>
+                                <h:selectOneMenu id="cstate" value="#{couponAdminBean.campaignState}" styleClass="form-select">
+                                    <f:selectItem itemValue="activa" itemLabel="#{msg['status.activa']}"/>
+                                    <f:selectItem itemValue="inactiva" itemLabel="#{msg['status.inactiva']}"/>
+                                </h:selectOneMenu>
+                            </h:panelGroup>
+                            <div class="col-12 d-flex gap-2">
+                                <h:commandButton value="#{couponAdminBean.editingCampaign ? msg['btn.save'] : msg['campaign.create']}"
+                                                 action="#{couponAdminBean.saveCampaign}" styleClass="btn btn-brand"/>
+                                <h:link outcome="/admin/cupones" value="#{msg['btn.cancel']}"
+                                        rendered="#{couponAdminBean.editingCampaign}" styleClass="btn btn-soft"/>
+                            </div>
+                        </div>
+                    </h:form>
+                </div>
+
+                <div class="db-table-wrap">
+                    <h:form id="tableCampaign">
+                        <div class="table-responsive">
+                            <table class="table db-table">
+                                <thead>
+                                    <tr>
+                                        <th>#{msg['field.name']}</th>
+                                        <th>#{msg['campaign.discount.type']}</th>
+                                        <th>#{msg['campaign.start']}–#{msg['campaign.end']}</th>
+                                        <th>#{msg['col.status']}</th>
+                                        <th class="text-end">#{msg['col.actions']}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <ui:repeat value="#{couponAdminBean.campaigns}" var="c">
+                                        <tr>
+                                            <td class="fw-semibold">#{c.nombre}</td>
+                                            <td>#{c.tipoDescuento eq 'porcentaje' ? fmt.pct(c.porcentajeDescuento).concat('%') : 'S/ '.concat(c.montoDescuento)}</td>
+                                            <td class="small">#{c.fechaInicio}–#{c.fechaFin}</td>
+                                            <td><span class="db-pill #{fmt.pill(c.estado)}">#{fmt.label('status', c.estado)}</span></td>
+                                            <td>
+                                                <div class="actions">
+                                                    <h:commandLink action="#{couponAdminBean.editCampaign(c)}" styleClass="btn btn-soft btn-icon" title="#{msg['btn.edit']}">
+                                                        <i class="fa-solid fa-pen"></i>
+                                                    </h:commandLink>
+                                                    <h:commandLink action="#{couponAdminBean.toggleCampaign(c)}" styleClass="btn btn-danger-soft btn-icon"
+                                                                   title="#{c.estado eq 'activa' ? msg['btn.deactivate'] : msg['btn.activate']}"
+                                                                   pt:data-msg="#{c.estado eq 'activa' ? msg['campaign.confirm.deactivate'] : msg['campaign.confirm.activate']}"
+                                                                   onclick="return window.confirm(this.getAttribute('data-msg'))">
+                                                        <i class="fa-solid #{c.estado eq 'activa' ? 'fa-ban' : 'fa-play'}"></i>
+                                                    </h:commandLink>
+                                                    <h:commandLink action="#{couponAdminBean.removeCampaign(c)}" styleClass="btn btn-danger-soft btn-icon" title="#{msg['btn.delete']}"
+                                                                   pt:data-msg="#{msg['campaign.confirm.delete']}" onclick="return window.confirm(this.getAttribute('data-msg'))">
+                                                        <i class="fa-solid fa-trash"></i>
+                                                    </h:commandLink>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </ui:repeat>
+                                </tbody>
+                            </table>
+                        </div>
+                    </h:form>
+                    <h:panelGroup rendered="#{empty couponAdminBean.campaigns}" layout="block" styleClass="db-empty">
+                        <i class="fa-solid fa-bullhorn"></i> #{msg['campaign.empty']}
+                    </h:panelGroup>
+                </div>
+            </div>
+
+            <!-- ===================== CUPONES ===================== -->
+            <div class="col-xl-6">
+                <h2 class="h5 mb-3"><i class="fa-solid fa-ticket text-warning me-2"></i>#{msg['coupon.title']}</h2>
+
+                <div class="db-card mb-3">
+                    <h:form id="formCoupon">
+                        <div class="row g-3 align-items-end">
+                            <h:panelGroup rendered="#{not couponAdminBean.editingCoupon}" layout="block" styleClass="col-md-4">
+                                <h:outputLabel for="camp" value="#{msg['campaign.one']}" styleClass="form-label"/>
+                                <h:selectOneMenu id="camp" value="#{couponAdminBean.couponCampaignId}" styleClass="form-select"
+                                                 required="true" requiredMessage="#{msg['validation.required']}">
+                                    <f:selectItem itemValue="#{null}" itemLabel="—" noSelectionOption="true"/>
+                                    <f:selectItems value="#{couponAdminBean.campaigns}" var="c"
+                                                   itemValue="#{c.idCampania}" itemLabel="#{c.nombre} (#{fmt.pct(c.porcentajeDescuento)}%)"/>
+                                </h:selectOneMenu>
+                                <h:message for="camp" styleClass="db-field-error"/>
+                            </h:panelGroup>
+                            <div class="col-md-4">
+                                <h:outputLabel for="code" value="#{msg['field.code']}" styleClass="form-label"/>
+                                <h:inputText id="code" value="#{couponAdminBean.couponCode}" styleClass="form-control text-uppercase"
+                                             required="true" requiredMessage="#{msg['validation.required']}"
+                                             validatorMessage="#{msg['validation.code']}">
+                                    <f:validateRegex pattern="^[A-Za-z0-9_-]{3,40}$"/>
+                                </h:inputText>
+                                <h:message for="code" styleClass="db-field-error"/>
+                            </div>
+                            <div class="col-md-4">
+                                <h:outputLabel for="limit" value="#{msg['field.limit']}" styleClass="form-label"/>
+                                <h:inputText id="limit" value="#{couponAdminBean.couponLimit}" styleClass="form-control"
+                                             converterMessage="#{msg['validation.number']}" pt:placeholder="#{msg['field.limit.ph']}"/>
+                                <h:message for="limit" styleClass="db-field-error"/>
+                            </div>
+                            <div class="col-md-4">
+                                <h:outputLabel for="perCustomer" value="#{msg['coupon.per.customer']}" styleClass="form-label"/>
+                                <h:inputText id="perCustomer" value="#{couponAdminBean.couponPerCustomerLimit}" styleClass="form-control"
+                                             converterMessage="#{msg['validation.number']}" pt:placeholder="#{msg['field.limit.ph']}"/>
+                            </div>
+                            <h:panelGroup rendered="#{couponAdminBean.editingCoupon}" layout="block" styleClass="col-md-4">
+                                <h:outputLabel for="kstate" value="#{msg['col.status']}" styleClass="form-label"/>
+                                <h:selectOneMenu id="kstate" value="#{couponAdminBean.couponState}" styleClass="form-select">
+                                    <f:selectItem itemValue="activo" itemLabel="#{msg['status.activo']}"/>
+                                    <f:selectItem itemValue="inactivo" itemLabel="#{msg['status.inactivo']}"/>
+                                </h:selectOneMenu>
+                            </h:panelGroup>
+                            <div class="col-12 d-flex gap-2">
+                                <h:commandButton value="#{couponAdminBean.editingCoupon ? msg['btn.save'] : msg['coupon.create']}"
+                                                 action="#{couponAdminBean.saveCoupon}" styleClass="btn btn-brand"/>
+                                <h:link outcome="/admin/cupones" value="#{msg['btn.cancel']}"
+                                        rendered="#{couponAdminBean.editingCoupon}" styleClass="btn btn-soft"/>
+                            </div>
+                        </div>
+                    </h:form>
+                </div>
+
+                <div class="db-table-wrap">
+                    <h:form id="tableCoupon">
+                        <div class="table-responsive">
+                            <table class="table db-table">
+                                <thead>
+                                    <tr>
+                                        <th>#{msg['field.code']}</th>
+                                        <th>#{msg['campaign.one']}</th>
+                                        <th class="text-center">#{msg['coupon.uses']}</th>
+                                        <th class="text-center">#{msg['coupon.remaining']}</th>
+                                        <th class="text-center">#{msg['coupon.per.customer']}</th>
+                                        <th>#{msg['col.status']}</th>
+                                        <th class="text-end">#{msg['col.actions']}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <ui:repeat value="#{couponAdminBean.coupons}" var="k">
+                                        <tr>
+                                            <td><code class="fw-bold">#{k.codigo}</code></td>
+                                            <td class="small">#{k.nombreCampania} · #{k.tipoDescuento eq 'porcentaje' ? fmt.pct(k.porcentajeDescuento).concat('%') : 'S/ '.concat(k.montoDescuento)}</td>
+                                            <td class="text-center">#{k.usosRealizados} / #{empty k.limiteUsos ? '∞' : k.limiteUsos}</td>
+                                            <td class="text-center">#{k.usosRestantes lt 0 ? '∞' : k.usosRestantes}</td>
+                                            <td class="text-center">#{empty k.usosPorCliente ? '∞' : k.usosPorCliente}</td>
+                                            <td><span class="db-pill #{fmt.pill(k.estado)}">#{fmt.label('status', k.estado)}</span></td>
+                                            <td>
+                                                <div class="actions">
+                                                    <h:commandLink action="#{couponAdminBean.editCoupon(k)}" styleClass="btn btn-soft btn-icon" title="#{msg['btn.edit']}">
+                                                        <i class="fa-solid fa-pen"></i>
+                                                    </h:commandLink>
+                                                    <h:commandLink action="#{couponAdminBean.toggleCoupon(k)}" styleClass="btn btn-danger-soft btn-icon"
+                                                                   title="#{k.estado eq 'inactivo' ? msg['btn.activate'] : msg['btn.deactivate']}"
+                                                                   pt:data-msg="#{k.estado eq 'inactivo' ? msg['coupon.confirm.activate'] : msg['coupon.confirm.deactivate']}"
+                                                                   onclick="return window.confirm(this.getAttribute('data-msg'))">
+                                                        <i class="fa-solid #{k.estado eq 'inactivo' ? 'fa-play' : 'fa-ban'}"></i>
+                                                    </h:commandLink>
+                                                    <h:commandLink action="#{couponAdminBean.removeCoupon(k)}" styleClass="btn btn-danger-soft btn-icon" title="#{msg['btn.delete']}"
+                                                                   pt:data-msg="#{msg['coupon.confirm.delete']}" onclick="return window.confirm(this.getAttribute('data-msg'))">
+                                                        <i class="fa-solid fa-trash"></i>
+                                                    </h:commandLink>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </ui:repeat>
+                                </tbody>
+                            </table>
+                        </div>
+                    </h:form>
+                    <h:panelGroup rendered="#{empty couponAdminBean.coupons}" layout="block" styleClass="db-empty">
+                        <i class="fa-solid fa-ticket"></i> #{msg['coupon.empty']}
+                    </h:panelGroup>
+                </div>
+            </div>
+        </div>
+    </ui:define>
+</ui:composition>

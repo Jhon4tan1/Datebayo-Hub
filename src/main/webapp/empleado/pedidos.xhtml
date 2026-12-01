@@ -1,0 +1,8 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+                xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:ui="jakarta.faces.facelets">
+    <ui:define name="title">#{msg['orders.title']}</ui:define>
+    <ui:define name="content">
+        <ui:include src="/WEB-INF/includes/orders.xhtml"/>
+    </ui:define>
+</ui:composition>

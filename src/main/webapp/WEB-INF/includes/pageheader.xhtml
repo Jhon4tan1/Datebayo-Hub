@@ -1,0 +1,11 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:ui="jakarta.faces.facelets">
+    <!-- Encabezado de página. Parámetros: icon (Font Awesome), title y subtitle (claves del bundle) -->
+    <div class="db-pagehead">
+        <span class="db-pagehead-icon"><i class="fa-solid #{icon}"></i></span>
+        <div>
+            <h1>#{msg[title]}</h1>
+            <p>#{msg[subtitle]}</p>
+        </div>
+    </div>
+</ui:composition>

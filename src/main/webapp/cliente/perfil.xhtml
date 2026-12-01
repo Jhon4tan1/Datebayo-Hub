@@ -1,0 +1,123 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+                xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:pt="jakarta.faces.passthrough">
+
+    <ui:define name="title">#{msg['profile.title']}</ui:define>
+
+    <ui:define name="content">
+        <ui:include src="/WEB-INF/includes/pageheader.xhtml">
+            <ui:param name="icon" value="fa-user"/>
+            <ui:param name="title" value="profile.title"/>
+            <ui:param name="subtitle" value="profile.sub"/>
+        </ui:include>
+
+        <!-- Datos de la cuenta -->
+        <div class="db-card db-card-flat mb-4 d-flex align-items-center gap-3 flex-wrap">
+            <span class="db-avatar" style="width:52px;height:52px;font-size:1.3rem">#{authBean.initial}</span>
+            <div class="flex-grow-1">
+                <div class="fw-bold fs-5">#{authBean.fullName}</div>
+                <div class="text-muted small">#{authBean.email}</div>
+            </div>
+            <span class="badge db-role fs-6">#{msg[authBean.roleKey]}</span>
+        </div>
+
+        <!-- Cuentas entregadas -->
+        <h2 class="h4 mb-3"><i class="fa-solid fa-key text-warning me-2"></i>#{msg['profile.accounts']}</h2>
+
+        <h:panelGroup rendered="#{empty profileBean.credentials}" layout="block" styleClass="db-card db-empty mb-4">
+            <i class="fa-solid fa-box-open"></i> #{msg['profile.accounts.empty']}
+        </h:panelGroup>
+
+        <div class="row g-4 mb-5">
+            <ui:repeat value="#{profileBean.credentials}" var="c">
+                <div class="col-md-6 col-xl-4">
+                    <div class="cred-card">
+                        <div class="cred-head">
+                            <strong>#{c.nombreProducto}</strong>
+                            <span class="db-pill db-pill-info">#{c.numeroVenta}</span>
+                        </div>
+                        <div class="cred-body">
+                            <h:panelGroup rendered="#{c.digitalUnit and c.completeAccount}" layout="block">
+                                <div class="cred-row">
+                                    <div><small>#{msg['cred.email']}</small><code>#{c.correoCuenta}</code></div>
+                                    <button type="button" class="cred-copy" data-copy="#{c.correoCuenta}" title="#{msg['cred.copy']}"><i class="fa-regular fa-copy"></i></button>
+                                </div>
+                                <div class="cred-row">
+                                    <div><small>#{msg['cred.password']}</small><code>#{c.contrasenaCuenta}</code></div>
+                                    <button type="button" class="cred-copy" data-copy="#{c.contrasenaCuenta}" title="#{msg['cred.copy']}"><i class="fa-regular fa-copy"></i></button>
+                                </div>
+                            </h:panelGroup>
+                            <h:panelGroup rendered="#{c.digitalUnit and not c.completeAccount}" layout="block">
+                                <div class="cred-row">
+                                    <div><small>#{msg['cred.code']}</small><code>#{c.contrasenaCuenta}</code></div>
+                                    <button type="button" class="cred-copy" data-copy="#{c.contrasenaCuenta}" title="#{msg['cred.copy']}"><i class="fa-regular fa-copy"></i></button>
+                                </div>
+                            </h:panelGroup>
+                            <h:panelGroup rendered="#{not c.digitalUnit}" layout="block">
+                                <div class="cred-row">
+                                    <div><small>#{msg['cred.email']}</small><code>#{c.correoCuenta}</code></div>
+                                    <button type="button" class="cred-copy" data-copy="#{c.correoCuenta}" title="#{msg['cred.copy']}"><i class="fa-regular fa-copy"></i></button>
+                                </div>
+                                <div class="cred-row">
+                                    <div><small>#{msg['cred.password']}</small><code>#{c.contrasenaCuenta}</code></div>
+                                    <button type="button" class="cred-copy" data-copy="#{c.contrasenaCuenta}" title="#{msg['cred.copy']}"><i class="fa-regular fa-copy"></i></button>
+                                </div>
+                                <div class="cred-row">
+                                    <div><small>#{msg['cred.profile']}</small><code>#{c.nombrePerfil}</code></div>
+                                </div>
+                                <div class="cred-row">
+                                    <div><small>#{msg['cred.pin']}</small><code>#{c.pinOContrasenaPerfil}</code></div>
+                                    <button type="button" class="cred-copy" data-copy="#{c.pinOContrasenaPerfil}" title="#{msg['cred.copy']}"><i class="fa-regular fa-copy"></i></button>
+                                </div>
+                            </h:panelGroup>
+                        </div>
+                    </div>
+                </div>
+            </ui:repeat>
+        </div>
+
+        <!-- Historial -->
+        <h2 class="h4 mb-3"><i class="fa-solid fa-clock-rotate-left text-warning me-2"></i>#{msg['profile.history']}</h2>
+
+        <div class="db-table-wrap">
+            <div class="table-responsive">
+                <table class="table db-table">
+                    <thead>
+                        <tr>
+                            <th>#{msg['col.order']}</th>
+                            <th>#{msg['col.date']}</th>
+                            <th class="text-end">#{msg['col.subtotal']}</th>
+                            <th class="text-end">#{msg['col.discount']}</th>
+                            <th class="text-end">#{msg['col.total']}</th>
+                            <th>#{msg['col.status']}</th>
+                            <th>#{msg['col.payment']}</th>
+                            <th>#{msg['checkout.reference']}</th>
+                            <th>#{msg['col.actions']}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <ui:repeat value="#{profileBean.purchases}" var="s">
+                            <tr>
+                                <td class="fw-semibold">#{s.salesNumber}</td>
+                                <td>#{fmt.dateTime(s.creationDate)}</td>
+                                <td class="text-end">S/ #{fmt.money(s.subtotal)}</td>
+                                <td class="text-end">S/ #{fmt.money(s.totalDiscount)}</td>
+                                <td class="text-end fw-bold">S/ #{fmt.money(s.total)}</td>
+                                <td><span class="db-pill #{fmt.pill(s.saleStatus)}">#{fmt.label('status', s.saleStatus)}</span></td>
+                                <td><span class="db-pill #{fmt.pill(s.paymentStatus)}">#{fmt.label('pay', s.paymentStatus)}</span><div class="small text-muted">#{s.paymentMethod}</div></td>
+                                <td class="small">#{s.transactionReference}</td>
+                                <td><h:form rendered="#{s.saleStatus eq 'pago_en_revision'}"><h:commandButton action="#{profileBean.cancelPending(s)}" value="#{msg['profile.order.cancel']}" styleClass="btn btn-danger-soft btn-sm" pt:data-msg="#{msg['profile.order.cancel.confirm']}" onclick="return window.confirm(this.getAttribute('data-msg'))"/></h:form></td>
+                            </tr>
+                        </ui:repeat>
+                    </tbody>
+                </table>
+            </div>
+            <h:panelGroup rendered="#{empty profileBean.purchases}" layout="block" styleClass="db-empty">
+                <i class="fa-solid fa-bag-shopping"></i> #{msg['profile.history.empty']}
+            </h:panelGroup>
+        </div>
+    </ui:define>
+</ui:composition>

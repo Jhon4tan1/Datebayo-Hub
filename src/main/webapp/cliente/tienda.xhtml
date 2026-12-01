@@ -1,0 +1,146 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+                xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:pt="jakarta.faces.passthrough">
+
+    <ui:define name="metadata">
+        <f:metadata><f:viewParam name="division" value="#{storeBean.division}"/></f:metadata>
+    </ui:define>
+
+    <ui:define name="title">#{msg['store.title']}</ui:define>
+
+    <ui:define name="content">
+
+        <section class="store-hero">
+            <h1>#{msg['store.hero.title']}</h1>
+            <p>#{msg['store.hero.sub']}</p>
+            <p class="small mt-2">#{msg['store.disclaimer']}</p>
+
+            <!-- Tipo de cambio: API REST externa. Si falla, se avisa sin romper la página. -->
+            <h:panelGroup rendered="#{fxBean.available}">
+                <span class="fx-chip">
+                    <i class="fa-solid fa-dollar-sign"></i>
+                    1 USD = S/ #{fmt.money(fxBean.rate.usdToPen)}
+                    <h:outputText rendered="#{fxBean.stale}" value=" · #{msg['fx.stale']}"/>
+                </span>
+            </h:panelGroup>
+            <h:panelGroup rendered="#{not fxBean.available}">
+                <span class="fx-chip off"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> #{fxBean.errorMessage}</span>
+            </h:panelGroup>
+        </section>
+
+        <!-- Búsqueda y categorías (AJAX: no recarga la página) -->
+        <h:form id="filterForm" styleClass="row g-3 align-items-center mb-4">
+            <div class="col-lg-4">
+                <h:inputText id="search" value="#{storeBean.search}" styleClass="form-control"
+                             pt:placeholder="#{msg['store.search']}" pt:autocomplete="off">
+                    <f:ajax event="keyup" delay="300" execute="@this" render=":productsGrid"/>
+                </h:inputText>
+            </div>
+            <div class="col-lg-8">
+                <h:panelGroup id="divisionChips" layout="block" styleClass="cat-chips mb-2">
+                    <h:commandLink value="#{msg['store.division.all']}" action="#{storeBean.filterDivision('')}"
+                                   styleClass="cat-chip #{empty storeBean.division ? 'active' : ''}">
+                        <f:ajax execute="@this" render=":filterForm:divisionChips :productsGrid"/>
+                    </h:commandLink>
+                    <h:commandLink value="#{msg['store.division.streaming']}" action="#{storeBean.filterDivision('streaming_entertainment')}"
+                                   styleClass="cat-chip #{storeBean.division eq 'streaming_entertainment' ? 'active' : ''}">
+                        <f:ajax execute="@this" render=":filterForm:divisionChips :productsGrid"/>
+                    </h:commandLink>
+                    <h:commandLink value="#{msg['store.division.gaming']}" action="#{storeBean.filterDivision('gaming_topup')}"
+                                   styleClass="cat-chip #{storeBean.division eq 'gaming_topup' ? 'active' : ''}">
+                        <f:ajax execute="@this" render=":filterForm:divisionChips :productsGrid"/>
+                    </h:commandLink>
+                    <h:commandLink value="#{msg['store.division.ai']}" action="#{storeBean.filterDivision('ai_productivity')}"
+                                   styleClass="cat-chip #{storeBean.division eq 'ai_productivity' ? 'active' : ''}">
+                        <f:ajax execute="@this" render=":filterForm:divisionChips :productsGrid"/>
+                    </h:commandLink>
+                    <h:commandLink value="#{msg['store.division.tech']}" action="#{storeBean.filterDivision('tech_software')}"
+                                   styleClass="cat-chip #{storeBean.division eq 'tech_software' ? 'active' : ''}">
+                        <f:ajax execute="@this" render=":filterForm:divisionChips :productsGrid"/>
+                    </h:commandLink>
+                </h:panelGroup>
+                <h:panelGroup id="chips" layout="block" styleClass="cat-chips">
+                    <h:commandLink value="#{msg['store.all']}" action="#{storeBean.selectCategory('')}"
+                                   styleClass="cat-chip #{empty storeBean.category ? 'active' : ''}">
+                        <f:ajax execute="@this" render=":filterForm:chips :productsGrid"/>
+                    </h:commandLink>
+                    <ui:repeat value="#{storeBean.categories}" var="c">
+                        <h:commandLink action="#{storeBean.selectCategory(c)}"
+                                       styleClass="cat-chip #{storeBean.category eq c ? 'active' : ''}">
+                            <h:outputText value="#{storeBean.categoryLabel(c)}"/>
+                            <f:ajax execute="@this" render=":filterForm:chips :productsGrid"/>
+                        </h:commandLink>
+                    </ui:repeat>
+                </h:panelGroup>
+            </div>
+        </h:form>
+
+        <!-- Catálogo -->
+        <h:panelGroup id="productsGrid" layout="block">
+            <h:form id="gridForm">
+
+                <h:panelGroup rendered="#{storeBean.loadError}" layout="block" styleClass="alert alert-danger">
+                    #{msg['store.error']}
+                </h:panelGroup>
+
+                <h:panelGroup rendered="#{empty storeBean.products and not storeBean.loadError}" layout="block"
+                              styleClass="db-card db-empty">
+                    <i class="fa-regular fa-face-frown"></i> #{msg['store.empty']}
+                </h:panelGroup>
+
+                <div class="row g-4">
+                    <ui:repeat value="#{storeBean.products}" var="p">
+                        <div class="col-sm-6 col-lg-4 col-xl-3">
+                            <article class="db-product">
+                                <div class="db-cover #{storeBean.catClass(p.category)}">
+                                    <h:graphicImage value="#{p.imageUrl}" alt="#{p.name}" rendered="#{not empty p.imageUrl}"/>
+                                    <ui:fragment rendered="#{empty p.imageUrl}"><i class="fa-solid #{storeBean.catIcon(p.category)}"></i></ui:fragment>
+                                    <span class="db-cat-tag">#{storeBean.categoryLabel(p.category)}</span>
+                                </div>
+                                <div class="db-product-body">
+                                    <h3>#{p.name}</h3>
+                                    <p>#{p.description}</p>
+
+                                    <div>
+                                        <div class="db-price"><small>S/</small>#{fmt.money(p.price)}</div>
+                                        <ui:fragment rendered="#{p.referencePrice and not p.purchasable}"><small class="db-price-note">#{msg['store.price.reference']}</small></ui:fragment>
+                                        <h:panelGroup rendered="#{fxBean.available}" layout="block" styleClass="db-usd">
+                                            ≈ US$ #{fmt.money(fxBean.usd(p.price))}
+                                        </h:panelGroup>
+                                    </div>
+
+                                    <div class="db-stock #{p.sellableStockAvailable gt 5 ? 'ok' : (p.sellableStockAvailable gt 0 ? 'low' : (p.stockAvailable gt 0 ? 'review' : 'out'))}">
+                                        <h:outputText rendered="#{p.stockAvailable le 0}" value="#{msg['store.stock.out']}"/>
+                                        <h:outputText rendered="#{p.stockAvailable gt 0 and not p.purchasable}" value="#{msg['store.stock.review']}"/>
+                                        <h:outputFormat rendered="#{p.purchasable}" value="#{msg['store.stock.left']}">
+                                            <f:param value="#{p.sellableStockAvailable}"/>
+                                        </h:outputFormat>
+                                    </div>
+
+                                    <div class="d-flex gap-2">
+                                        <h:panelGroup rendered="#{authBean.client}" layout="block" styleClass="d-flex gap-2 flex-grow-1">
+                                        <h:commandButton value="#{msg['store.add']}" action="#{cartBean.add(p.idProduct)}"
+                                                         disabled="#{not p.purchasable}" styleClass="btn btn-brand flex-grow-1">
+                                            <f:ajax execute="@this" render=":navCart :msgsPanel"/>
+                                        </h:commandButton>
+                                        </h:panelGroup>
+                                        <h:link rendered="#{not authBean.client}" outcome="/index" value="#{msg['store.loginToBuy']}"
+                                                styleClass="btn btn-brand flex-grow-1"/>
+                                        <h:link outcome="/cliente/producto" styleClass="btn btn-soft btn-icon"
+                                                title="#{msg['store.detail']}">
+                                            <i class="fa-solid fa-eye"></i>
+                                            <f:param name="id" value="#{p.idProduct}"/>
+                                        </h:link>
+                                    </div>
+                                </div>
+                            </article>
+                        </div>
+                    </ui:repeat>
+                </div>
+            </h:form>
+        </h:panelGroup>
+    </ui:define>
+</ui:composition>

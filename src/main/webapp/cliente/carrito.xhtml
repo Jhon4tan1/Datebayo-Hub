@@ -1,0 +1,218 @@
+<ui:composition template="/WEB-INF/templates/layout.xhtml"
+                xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:pt="jakarta.faces.passthrough">
+
+    <ui:define name="title">#{msg['cart.title']}</ui:define>
+
+    <ui:define name="content">
+        <ui:include src="/WEB-INF/includes/pageheader.xhtml">
+            <ui:param name="icon" value="fa-cart-shopping"/>
+            <ui:param name="title" value="cart.title"/>
+            <ui:param name="subtitle" value="cart.sub"/>
+        </ui:include>
+
+        <h:panelGroup id="cartRoot" layout="block">
+
+            <!-- Carrito vacío -->
+            <h:panelGroup rendered="#{cartBean.emptyCart}" layout="block" styleClass="db-card db-empty">
+                <i class="fa-solid fa-cart-shopping"></i>
+                <p class="mb-3">#{msg['cart.empty']}</p>
+                <h:link outcome="/cliente/tienda" value="#{msg['cart.continue']}" styleClass="btn btn-brand"/>
+            </h:panelGroup>
+
+            <h:panelGroup rendered="#{not cartBean.emptyCart}" layout="block">
+                <div class="row g-4">
+
+                    <!-- Productos -->
+                    <div class="col-lg-7">
+                        <div class="db-card">
+                            <div class="db-card-title"><i class="fa-solid fa-bag-shopping"></i> #{msg['cart.items']}</div>
+
+                            <h:form id="cartForm">
+                                <h:panelGroup id="itemsList" layout="block">
+                                    <ui:repeat value="#{cartBean.items}" var="i">
+                                        <div class="cart-item">
+                                            <span class="cart-thumb"><i class="fa-solid fa-play"></i></span>
+                                            <div class="flex-grow-1">
+                                                <strong>#{i.name}</strong>
+                                                <div class="small text-muted">S/ #{fmt.money(i.unitPrice)}</div>
+                                            </div>
+                                            <div class="qty">
+                                                <h:commandButton value="−" action="#{cartBean.change(i.idProduct, -1)}"
+                                                                 styleClass="btn" title="-1">
+                                                    <f:ajax execute="@this" render=":cartForm:itemsList :summaryPanel :navCart :msgsPanel"/>
+                                                </h:commandButton>
+                                                <span>#{i.quantity}</span>
+                                                <h:commandButton value="+" action="#{cartBean.change(i.idProduct, 1)}"
+                                                                 styleClass="btn" title="+1">
+                                                    <f:ajax execute="@this" render=":cartForm:itemsList :summaryPanel :navCart :msgsPanel"/>
+                                                </h:commandButton>
+                                            </div>
+                                            <div class="fw-bold text-end" style="min-width:84px">S/ #{fmt.money(i.subtotal)}</div>
+                                            <h:commandLink action="#{cartBean.remove(i.idProduct)}"
+                                                           styleClass="btn btn-danger-soft btn-icon" title="#{msg['cart.remove']}">
+                                                <i class="fa-solid fa-trash"></i>
+                                                <f:ajax execute="@this" render=":cartRoot :navCart :msgsPanel"/>
+                                            </h:commandLink>
+                                        </div>
+                                    </ui:repeat>
+                                </h:panelGroup>
+                            </h:form>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-5">
+
+                        <!-- Resumen + cupón (se actualiza por AJAX) -->
+                        <h:panelGroup id="summaryPanel" layout="block">
+                            <div class="db-card">
+                                <div class="db-card-title"><i class="fa-solid fa-receipt"></i> #{msg['cart.summary']}</div>
+
+                                <div class="summary-row"><span>#{msg['cart.subtotal']}</span><span>S/ #{fmt.money(cartBean.subtotal)}</span></div>
+                                <h:panelGroup rendered="#{cartBean.coupon != null}" layout="block" styleClass="summary-row discount">
+                                    <span>#{msg['cart.discount']} (#{cartBean.coupon.codigo})</span>
+                                    <span>− S/ #{fmt.money(cartBean.discount)}</span>
+                                </h:panelGroup>
+                                <div class="summary-row total"><span>#{msg['cart.total']}</span><span>S/ #{fmt.money(cartBean.total)}</span></div>
+                                <h:panelGroup rendered="#{fxBean.available}" layout="block" styleClass="db-usd text-end">
+                                    ≈ US$ #{fmt.money(fxBean.usd(cartBean.total))}
+                                </h:panelGroup>
+
+                                <h:form id="couponForm" styleClass="mt-3">
+                                    <h:panelGroup rendered="#{cartBean.coupon == null}" layout="block">
+                                        <div class="input-group">
+                                            <h:inputText id="code" value="#{cartBean.couponCode}" styleClass="form-control"
+                                                         pt:placeholder="#{msg['cart.coupon.ph']}" pt:autocomplete="off"/>
+                                            <h:commandButton value="#{msg['cart.coupon.apply']}" action="#{cartBean.applyCoupon}"
+                                                             styleClass="btn btn-soft">
+                                                <f:ajax execute="@this code" render=":summaryPanel :msgsPanel"/>
+                                            </h:commandButton>
+                                        </div>
+                                    </h:panelGroup>
+                                    <h:panelGroup rendered="#{cartBean.coupon != null}" layout="block"
+                                                  styleClass="d-flex justify-content-between align-items-center">
+                                        <span class="db-pill db-pill-ok">#{cartBean.coupon.codigo} · −#{fmt.pct(cartBean.coupon.porcentajeDescuento)}%</span>
+                                        <h:commandLink value="#{msg['cart.coupon.remove']}" action="#{cartBean.removeCoupon}"
+                                                       styleClass="small">
+                                            <f:ajax execute="@this" render=":summaryPanel :msgsPanel"/>
+                                        </h:commandLink>
+                                    </h:panelGroup>
+                                </h:form>
+                            </div>
+                        </h:panelGroup>
+
+                        <!-- Pago con datos administrables; la operación siempre se registra dentro de Datebayo Hub. -->
+                        <div class="db-card mt-4">
+                            <div class="db-card-title"><i class="fa-solid fa-credit-card"></i> #{msg['checkout.title']}</div>
+                            <div class="alert alert-info small">#{msg['pay.demo.notice']}</div>
+
+                            <h:panelGroup rendered="#{empty checkoutBean.paymentMethods}" layout="block" styleClass="alert alert-warning">
+                                #{msg['checkout.error.methods']}
+                            </h:panelGroup>
+                            <h:form id="payForm" enctype="multipart/form-data">
+                                <h:panelGroup id="paymentAmount" layout="block" styleClass="summary-row total mb-3">
+                                    <span>#{msg['checkout.amount']}</span>
+                                    <strong>S/ #{fmt.money(checkoutBean.paymentAmount)}</strong>
+                                </h:panelGroup>
+
+                                <div class="mb-3">
+                                    <h:outputLabel for="method" value="#{msg['checkout.method']}" styleClass="form-label"/>
+                                    <h:selectOneMenu id="method" value="#{checkoutBean.paymentMethod}" styleClass="form-select"
+                                                     required="true" requiredMessage="#{msg['validation.required']}">
+                                        <f:selectItem itemValue="#{null}" itemLabel="#{msg['checkout.method.choose']}" noSelectionOption="true"/>
+                                        <f:selectItems value="#{checkoutBean.paymentMethods}" var="m"
+                                                       itemValue="#{m.method}" itemLabel="#{msg[m.labelKey]}"/>
+                                        <f:ajax execute="@this" render="paymentDestination"/>
+                                    </h:selectOneMenu>
+                                    <h:message for="method" styleClass="db-field-error"/>
+                                </div>
+
+                                <h:panelGroup id="paymentDestination" layout="block" styleClass="pay-info mb-3">
+                                    <ui:fragment rendered="#{checkoutBean.selectedMethod ne null}">
+                                        <div class="fw-semibold mb-2">#{msg[checkoutBean.selectedMethod.labelKey]}</div>
+                                        <div>#{msg['pay.admin.holder']}: <strong>#{checkoutBean.selectedMethod.holder}</strong></div>
+                                        <h:panelGroup rendered="#{checkoutBean.selectedMethod.bankTransfer}" layout="block">
+                                            <div>#{msg['pay.admin.bank.account']}: <span class="fw-semibold" data-copy-value="true">#{checkoutBean.selectedMethod.bankAccount}</span>
+                                                <button type="button" class="cred-copy" data-copy="#{checkoutBean.selectedMethod.bankAccount}" title="#{msg['cred.copy']}"><i class="fa-regular fa-copy"></i></button>
+                                            </div>
+                                            <div>#{msg['pay.admin.cci']}: <span data-copy-value="true">#{checkoutBean.selectedMethod.cci}</span>
+                                                <button type="button" class="cred-copy" data-copy="#{checkoutBean.selectedMethod.cci}" title="#{msg['cred.copy']}"><i class="fa-regular fa-copy"></i></button>
+                                            </div>
+                                        </h:panelGroup>
+                                        <h:panelGroup rendered="#{not checkoutBean.selectedMethod.bankTransfer and not empty checkoutBean.selectedMethod.phone}" layout="block">
+                                            <div>#{msg['pay.admin.phone']}: <span data-copy-value="true">#{checkoutBean.selectedMethod.phone}</span>
+                                                <button type="button" class="cred-copy" data-copy="#{checkoutBean.selectedMethod.phone}" title="#{msg['cred.copy']}"><i class="fa-regular fa-copy"></i></button>
+                                            </div>
+                                        </h:panelGroup>
+                                        <h:panelGroup rendered="#{not empty checkoutBean.selectedMethod.qrPath}" layout="block" styleClass="mt-3">
+                                            <div class="small mb-2">#{msg['pay.admin.qr']}</div>
+                                            <img src="#{request.contextPath}#{checkoutBean.selectedMethod.qrPath}" alt="#{msg['pay.admin.qr']}"
+                                                 class="rounded border" style="display:block;width:220px;max-width:100%;height:auto;max-height:240px;object-fit:contain;background:#fff;padding:8px"/>
+                                        </h:panelGroup>
+                                        <h:panelGroup rendered="#{not empty checkoutBean.selectedMethod.instructions}" layout="block" styleClass="form-text mt-2">
+                                            #{checkoutBean.selectedMethod.instructions}
+                                        </h:panelGroup>
+                                    </ui:fragment>
+                                </h:panelGroup>
+
+                                <ui:repeat value="#{cartBean.items}" var="i">
+                                    <h:panelGroup rendered="#{cartBean.requiresExtraData(i.idProduct)}" layout="block" styleClass="mb-3">
+                                        <strong class="form-label d-block">#{i.name}</strong>
+                                        <h:panelGroup rendered="#{i.productTypeCode eq 'RECARGA'}" layout="block">
+                                            <div class="row g-2">
+                                                <div class="col-sm-6">
+                                                    <h:outputLabel for="playerId" value="#{msg['checkout.playerId']}" styleClass="form-label"/>
+                                                    <h:inputText id="playerId" value="#{i.playerId}" styleClass="form-control"
+                                                                 maxlength="40" pt:inputmode="text" required="true"/>
+                                                </div>
+                                                <div class="col-sm-6">
+                                                    <h:outputLabel for="gameServer" value="#{msg['checkout.gameServer']}" styleClass="form-label"/>
+                                                    <h:inputText id="gameServer" value="#{i.gameServer}" styleClass="form-control"
+                                                                 maxlength="80" required="true"/>
+                                                </div>
+                                            </div>
+                                            <div class="form-text">#{msg['checkout.requestNotice']}</div>
+                                        </h:panelGroup>
+                                        <h:panelGroup rendered="#{i.productTypeCode ne 'RECARGA'}" layout="block">
+                                            <h:outputLabel for="serviceData" value="#{msg['checkout.extra']}" styleClass="form-label"/>
+                                            <h:inputText id="serviceData" value="#{i.serviceData}" styleClass="form-control"
+                                                         maxlength="250" pt:placeholder="#{msg['checkout.extra.ph']}"/>
+                                        </h:panelGroup>
+                                    </h:panelGroup>
+                                </ui:repeat>
+
+                                <div class="mb-3">
+                                    <h:outputLabel for="reference" value="#{msg['checkout.reference']}" styleClass="form-label"/>
+                                    <h:inputText id="reference" value="#{checkoutBean.transactionReference}" styleClass="form-control"
+                                                 maxlength="80" required="true" pt:autocomplete="off"
+                                                 requiredMessage="#{msg['checkout.error.reference']}"
+                                                 validatorMessage="#{msg['checkout.error.reference']}">
+                                        <f:validateRegex pattern="[A-Za-z0-9._/-]{3,80}"/>
+                                    </h:inputText>
+                                    <div class="form-text">#{msg['checkout.reference.help']}</div>
+                                    <h:message for="reference" styleClass="db-field-error"/>
+                                </div>
+
+                                <div class="mb-3">
+                                    <h:outputLabel for="voucher" value="#{msg['checkout.voucher']}" styleClass="form-label"/>
+                                    <div class="voucher-drop">
+                                        <h:inputFile id="voucher" value="#{checkoutBean.voucher}" styleClass="form-control"
+                                                     pt:accept="image/jpeg,image/png" pt:data-voucher-input="true"/>
+                                        <div class="small mt-2">#{msg['checkout.voucher.help']}</div>
+                                        <img data-voucher-preview="true" class="voucher-preview" alt="#{msg['checkout.voucher.preview']}"/>
+                                    </div>
+                                </div>
+
+                                <h:commandButton value="#{msg['checkout.confirm']}" action="#{checkoutBean.confirm}"
+                                                 styleClass="btn btn-brand w-100 btn-lg" disabled="#{empty checkoutBean.paymentMethods}"/>
+                            </h:form>
+                        </div>
+                    </div>
+                </div>
+            </h:panelGroup>
+        </h:panelGroup>
+    </ui:define>
+</ui:composition>

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 96" role="img" aria-labelledby="title desc">
+  <title id="title">Datebayo Hub</title>
+  <desc id="desc">Marca de Datebayo Hub con un símbolo digital violeta y cian.</desc>
+  <defs>
+    <linearGradient id="hub" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7865ff"/><stop offset="1" stop-color="#35d5e8"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="88" height="88" rx="27" fill="#17172b" stroke="#7865ff" stroke-opacity=".55" stroke-width="2"/>
+  <path d="M27 28h22c17 0 27 9 27 22S66 72 49 72H27V28zm14 12v20h8c8 0 13-4 13-10s-5-10-13-10h-8z" fill="url(#hub)"/>
+  <text x="112" y="48" fill="#f3f4ff" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="30" font-weight="800" letter-spacing="2">DATEBAYO</text>
+  <text x="114" y="75" fill="#9c91ff" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="16" font-weight="700" letter-spacing="7">HUB</text>
+</svg>
